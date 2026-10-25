@@ -8,6 +8,10 @@ cross section and Maxwellian reactivity are described by:
 > reactivity, and their analytic approximations”, Nuclear Fusion 63 (2023)
 > 086001. [doi:10.1088/1741-4326/acda4b](https://doi.org/10.1088/1741-4326/acda4b)
 
+For a Chinese group-meeting overview of the full repository, including module
+boundaries, examples and validation scope, see the
+[组会讲解文档](docs/REPO_GROUP_MEETING_ZH.md) ([HTML](docs/REPO_GROUP_MEETING_ZH.html)).
+
 The public API uses `double` precision. Implemented modules include:
 
 - [Conservative thermal birth tables](docs/THERMAL_BIRTH_TABLE.md), with sampled direct-integral error gates and an explicit table-backed coupled trial.
