@@ -44,3 +44,7 @@ local energy residual of `1.7046185469721406e-16`.  These checks establish the
 library contract and a reproducible twelve-row baseline only.  Spatial
 transport, geometry loss, full declared device windows, restart/suffix
 behavior and BALDUR acceptance remain open gates.
+
+`common-0p6ng/scan-events.png` is a log-scale event-count view generated
+directly from the accepted CSV by `tools/plot_common_0p6ng.gp`.  The figure is a
+summary of this local library baseline, not a device-performance comparison.

@@ -4,6 +4,10 @@
     "binary_sha256": "f7ba2f068a11e542911fdf2c02c1ded093c94f21ea9351d1e3e2ceff0b115bb5",
     "cmake": "/home/jxliu/data/pB11_reaction/CMakeLists.txt",
     "cmake_sha256": "250c6705e0cc6b8afea396f908b823fff1daaa8271337e3b86331f7b003a529b",
+    "figure": "/home/jxliu/data/pB11_reaction/docs/validation/common-0p6ng/scan-events.png",
+    "figure_sha256": "9b8b7e061ea54b22545e0284c2d4f3895cc3c6deaef7110b174a6cf613f52f74",
+    "plot_script": "/home/jxliu/data/pB11_reaction/tools/plot_common_0p6ng.gp",
+    "plot_script_sha256": "23a2997b169f6a4bdde5ababdf8c37a4b36836a5b53faae2dbfab79ec62c86a8",
     "scan_csv": "/home/jxliu/data/migration-support/continuation-20261025/common-0p6ng-library-scan-s4-n200-20261031.csv",
     "scan_sha256": "86498ef1d2021c66895a1a2fffa614f9e1db04f8c78b34b1f8a11cdebcecc162",
     "single_step_n800_csv": "/home/jxliu/data/migration-support/continuation-20261025/common-0p6ng-library-single-step-n800-20261031.csv",
@@ -18,6 +22,7 @@
     "minor_radius_m": 0.4,
     "ne_over_0p6nG_max_abs_error": 0.0
   },
+  "figure_scope": "log-scale accumulated event count from the accepted twelve-row CSV; summary only",
   "fuels": [
     "pb",
     "dd",
