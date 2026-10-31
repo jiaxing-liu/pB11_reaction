@@ -30,6 +30,15 @@
   "incremental_validation_receipts": [
     "docs/validation/d1087-flux-volume-hermite-regression-20261031.json"
   ],
+  "campaign_baselines": {
+    "common_0p6ng_scan": {
+      "commit": "5fb15a5b0441cc9c86c272fa065faaa3b4af73c4",
+      "native_solver_calls": 0,
+      "physics_acceptance": false,
+      "receipt": "docs/validation/common-0p6ng/receipt.json",
+      "scope": "independent library three-setting by four-fuel common-density baseline"
+    }
+  },
   "kernel_identity": "54b35a3cf27a6224908c5fcc9a0bc61ade2ba46a237074e68f087f659af928dd",
   "known_open_gates": [
     "full host spatial loss and transport convergence",
