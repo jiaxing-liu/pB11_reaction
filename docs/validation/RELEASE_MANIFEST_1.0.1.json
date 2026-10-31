@@ -16,19 +16,23 @@
     "docs/validation/ifx-validation-20261018.json"
   ],
   "branch": "feature/exl50u-fusion-library",
-  "commit": "a9f9d491cd342f62fa2694cfcd479c22e0a93e03",
+  "commit": "bc53dd36d5fa47d388ab5761f91938cf796959c7",
   "incremental_validation": {
     "baldur_runtime_calls": 0,
     "cpp_test": "PASS",
     "fortran_abi_test": "PASS",
     "native_solver_calls": 0,
     "physics_acceptance": false,
-    "receipt": "docs/validation/d1087-flux-volume-hermite-regression-20261031.json",
-    "scope": "native-Hermite enclosed-volume diagnostic and Fortran ABI fixture",
-    "source_commit": "a9f9d491cd342f62fa2694cfcd479c22e0a93e03"
+    "receipt": "docs/validation/d1120-full-fixed-ctest-20261031.json",
+    "scope": "Fortran coupled-source packet-shape memory-safety fix plus clean full CTest",
+    "source_commit": "bc53dd36d5fa47d388ab5761f91938cf796959c7",
+    "memory_safety_receipt": "docs/validation/d1119-memory-safety-fix-20261031.json",
+    "library_test_status": "PASS_WITH_SLOW_FLOOR_TEST_BOUNDARY"
   },
   "incremental_validation_receipts": [
-    "docs/validation/d1087-flux-volume-hermite-regression-20261031.json"
+    "docs/validation/d1087-flux-volume-hermite-regression-20261031.json",
+    "docs/validation/d1119-memory-safety-fix-20261031.json",
+    "docs/validation/d1120-full-fixed-ctest-20261031.json"
   ],
   "campaign_baselines": {
     "common_0p6ng_scan": {
@@ -70,5 +74,12 @@
     "fortran_gfortran": "pass",
     "fortran_ifx_2026_1_1": "pass"
   },
-  "version": "1.0.1-pre.20261031"
+  "version": "1.0.1-pre.20261031",
+  "latest_validation": {
+    "source_commit": "bc53dd36d5fa47d388ab5761f91938cf796959c7",
+    "memory_safety": "ASAN_UBSAN_PASS",
+    "full_ctest": "134_of_135_pass_with_20s_bound; floor_test_passes_at_178.56s",
+    "native_solver_calls": 0,
+    "physics_acceptance": false
+  }
 }

@@ -1,0 +1,39 @@
+{
+  "schema": "pB11.d1119.memory-safety-fix.v1",
+  "created_utc": "2026-10-31T14:24:23.238074+00:00",
+  "run_id": "d1119-library-asan-fixed",
+  "repository": "/home/jxliu/data/pB11_reaction",
+  "branch": "feature/exl50u-fusion-library",
+  "commit": "bc53dd36d5fa47d388ab5761f91938cf796959c7",
+  "source_sha256": "ecfe4da97e1b108045831ba05451a0702605387846eae3ce63af208da078a763",
+  "scope": "Fortran coupled source wrapper malformed packet-shape error path",
+  "diagnosis_receipt": "../../../migration-support/continuation-20261025/d1118-library-asan-diagnosis-20261031.json",
+  "build_directory": "/tmp/d1119-fixed-asan",
+  "configure_returncode": 0,
+  "build_returncode": 0,
+  "test_returncode": 0,
+  "sanitizers": "ASan + UBSan",
+  "test": "test_fusion_coupled_sources_budget_fortran",
+  "output": "Fortran coupled source budget wrapper checks passed",
+  "artifacts": {
+    "configure_log": {
+      "path": "/tmp/d1119-fixed-asan/configure.log",
+      "sha256": "38e2737f82cafb1050008f809f2ff6ab2c7bf1d10a820c8ce1e232d6c4d8129f"
+    },
+    "build_log": {
+      "path": "/tmp/d1119-fixed-asan/build.log",
+      "sha256": "68e1dd7f63f6fa84c7bad56027f682a16b28f5f54655e47d441951c1e9759834"
+    },
+    "test_log": {
+      "path": "/tmp/d1119-fixed-asan/test.log",
+      "sha256": "b244aed1e7b329352e4a439676f7e6b663d7e7bcb6f937ca5c339b138b0fc102"
+    },
+    "patch_diff": {
+      "path": "/tmp/d1118-asan-patch.diff",
+      "sha256": "4572f3269f95db188c2d28b30ba64ae313e32b6d2a5a445db0b86bd09466ea6e"
+    }
+  },
+  "native_solver_calls": 0,
+  "physics_acceptance": false,
+  "result": "PASS"
+}

@@ -1,0 +1,64 @@
+{
+  "schema": "pB11.d1120.full-fixed-ctest.v1",
+  "created_utc": "2026-10-31T14:24:23.238074+00:00",
+  "run_id": "d1120-library-full-fixed-ctest",
+  "repository": "/home/jxliu/data/pB11_reaction",
+  "branch": "feature/exl50u-fusion-library",
+  "commit": "bc53dd36d5fa47d388ab5761f91938cf796959c7",
+  "source_sha256": "ecfe4da97e1b108045831ba05451a0702605387846eae3ce63af208da078a763",
+  "build_directory": "/tmp/d1120-library-full-fixed/build",
+  "build_status": "PASS",
+  "executables_built": 135,
+  "ctest_timeout20": {
+    "registered": 135,
+    "passed": 134,
+    "failed": 1,
+    "failure": "fusion_coupled_floor_tests timeout at 20 s",
+    "returncode": 8
+  },
+  "targeted_floor240": {
+    "passed": 1,
+    "failed": 0,
+    "elapsed_seconds": 178.56,
+    "returncode": 0
+  },
+  "fortran_budget_test": "PASS (previous double-free absent)",
+  "native_solver_calls": 0,
+  "physics_acceptance": false,
+  "evidence_receipt": "../../../migration-support/continuation-20261025/d1120-library-full-fixed-ctest-20261031.json",
+  "artifacts": {
+    "configure_log": {
+      "path": "/tmp/d1120-library-full-fixed/configure.log",
+      "sha256": "97699f7f13ed266921fba83dbcf847b0f3e838091ae70d86f7e09ef2fc236900"
+    },
+    "build_log": {
+      "path": "/tmp/d1120-library-full-fixed/build.log",
+      "sha256": "2f238b7625ae65d32f8b40725caace6855f54193306e1025fb1aeb04a519a9df"
+    },
+    "ctest_timeout20_log": {
+      "path": "/tmp/d1120-library-full-fixed/ctest.timeout20.log",
+      "sha256": "d61bfab05744f8732ab147ee33f5e872bbef15d123420b83f0a0c3274f39f8ab"
+    },
+    "floor240_log": {
+      "path": "/tmp/d1120-library-full-fixed/floor240.log",
+      "sha256": "ec65c595e1a0b01585d19d3950f7d80ecc75e03d0a8d0e3bf416c8ba93ad57f6"
+    },
+    "cmake_cache": {
+      "path": "/tmp/d1120-library-full-fixed/build/CMakeCache.txt",
+      "sha256": "a0ae23a2ab2ac7ddfd50fa16fe2d49b1961e0066df45b9379c5ae29a6fd620c9"
+    },
+    "build_ninja": {
+      "path": "/tmp/d1120-library-full-fixed/build/build.ninja",
+      "sha256": "1d62b3a78749447053992c6b01b472aa845940ace9f666d5d5e731a0ee5ac4c7"
+    },
+    "fortran_wrapper_binary": {
+      "path": "/tmp/d1120-library-full-fixed/build/test_fusion_coupled_sources_budget_fortran",
+      "sha256": "f3018d66702a8fd6268b055107d4b65292f3fda91f9ee50e825f422bf8250a33"
+    },
+    "floor_binary": {
+      "path": "/tmp/d1120-library-full-fixed/build/test_fusion_coupled_floor",
+      "sha256": "80029f55e9502f493211397a4881c05343cc6b9ef3bd5d8b6938e5eb1f271bf1"
+    }
+  },
+  "result": "PASS_WITH_SLOW_TEST_BOUNDARY"
+}
