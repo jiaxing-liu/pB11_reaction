@@ -1,0 +1,25 @@
+{
+  "schema": "pB11.d1122.full-ctest-240.v1",
+  "created_utc": "2026-10-31T14:46:02.718019+00:00",
+  "run_id": "d1122-library-full-ctest-240",
+  "repository": "/home/jxliu/data/pB11_reaction",
+  "branch": "feature/exl50u-fusion-library",
+  "source_commit": "bc53dd36d5fa47d388ab5761f91938cf796959c7",
+  "source_sha256": "ecfe4da97e1b108045831ba05451a0702605387846eae3ce63af208da078a763",
+  "build_directory": "/tmp/d1120-library-full-fixed/build",
+  "registered_tests": 135,
+  "passed": 135,
+  "failed": 0,
+  "returncode": 0,
+  "timeout_seconds": 240,
+  "slowest_test": "fusion_coupled_floor_tests",
+  "slowest_elapsed_seconds": 178.47,
+  "native_solver_calls": 0,
+  "physics_acceptance": false,
+  "evidence_receipt": "../../../migration-support/continuation-20261025/d1122-library-full-ctest-240-20261031.json",
+  "log": {
+    "path": "/tmp/d1120-library-full-fixed/ctest.timeout240.full.log",
+    "sha256": "365041695d3e35d3881a854f296a2d0c553de824e38e2d8df0cfcb3000a15feb"
+  },
+  "result": "PASS"
+}

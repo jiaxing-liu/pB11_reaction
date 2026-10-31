@@ -23,16 +23,17 @@
     "fortran_abi_test": "PASS",
     "native_solver_calls": 0,
     "physics_acceptance": false,
-    "receipt": "docs/validation/d1120-full-fixed-ctest-20261031.json",
+    "receipt": "docs/validation/d1122-full-ctest-240-20261031.json",
     "scope": "Fortran coupled-source packet-shape memory-safety fix plus clean full CTest",
     "source_commit": "bc53dd36d5fa47d388ab5761f91938cf796959c7",
     "memory_safety_receipt": "docs/validation/d1119-memory-safety-fix-20261031.json",
-    "library_test_status": "PASS_WITH_SLOW_FLOOR_TEST_BOUNDARY"
+    "library_test_status": "PASS_FULL_CTEST_240S"
   },
   "incremental_validation_receipts": [
     "docs/validation/d1087-flux-volume-hermite-regression-20261031.json",
     "docs/validation/d1119-memory-safety-fix-20261031.json",
-    "docs/validation/d1120-full-fixed-ctest-20261031.json"
+    "docs/validation/d1120-full-fixed-ctest-20261031.json",
+    "docs/validation/d1122-full-ctest-240-20261031.json"
   ],
   "campaign_baselines": {
     "common_0p6ng_scan": {
@@ -78,7 +79,7 @@
   "latest_validation": {
     "source_commit": "bc53dd36d5fa47d388ab5761f91938cf796959c7",
     "memory_safety": "ASAN_UBSAN_PASS",
-    "full_ctest": "134_of_135_pass_with_20s_bound; floor_test_passes_at_178.56s",
+    "full_ctest": "135_of_135_pass_240s; floor_test_178.47s",
     "native_solver_calls": 0,
     "physics_acceptance": false
   }
