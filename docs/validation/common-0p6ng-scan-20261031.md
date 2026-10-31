@@ -34,16 +34,21 @@ cmake --build /tmp/pb11-common-0p6ng-build --target study_common_0p6ng -j4
 The accepted output is `common-0p6ng-scan-s4-n200-20261031.csv`; its receipt
 records source and executable hashes, all twelve fuel/setting keys, the density
 ratio check and the energy residual.  `common-0p6ng-single-step-n800-20261031.csv`
-is a one-step, 800-cell reference.  The attempted 16-step, 800-cell scan was
-stopped after the direct pB source integration showed hour-scale cost; its
-empty output and coordinator interruption are preserved in the paired
-migration evidence rather than treated as a result.
+is a one-step, 800-cell reference.  A second accepted scan,
+`common-0p6ng/scan-s16-n200.csv`, uses the same twelve cases with 16 steps.
+The paired comparison is recorded in
+`common-0p6ng/time-step-convergence.json`.  The separate attempted 16-step,
+800-cell scan was stopped after direct pB source integration showed hour-scale
+cost; its empty output and coordinator interruption remain preserved in the
+paired migration evidence rather than treated as a result.
 
-The accepted 200-cell scan has exact printed `ne/(0.6 nG)` ratios and a maximum
-local energy residual of `1.7046185469721406e-16`.  These checks establish the
-library contract and a reproducible twelve-row baseline only.  Spatial
-transport, geometry loss, full declared device windows, restart/suffix
-behavior and BALDUR acceptance remain open gates.
+Both accepted 200-cell scans have exact printed `ne/(0.6 nG)` ratios and
+energy residuals below `2.11e-16`.  Between four and sixteen accepted steps,
+the largest relative changes are `8.43e-6` in final electron temperature,
+`3.35e-6` in reaction events and deposited energy, and `1.40e-3` in final fast
+particle energy; all remain below the 2% refinement target.  This is a local
+operator time-step result.  Spatial transport, geometry loss, full declared
+device windows, restart/suffix behavior and BALDUR acceptance remain open gates.
 
 `common-0p6ng/scan-events.png` is a log-scale event-count view generated
 directly from the accepted CSV by `tools/plot_common_0p6ng.gp`.  The figure is a

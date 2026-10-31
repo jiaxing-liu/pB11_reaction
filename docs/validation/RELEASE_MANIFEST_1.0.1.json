@@ -36,7 +36,10 @@
       "native_solver_calls": 0,
       "physics_acceptance": false,
       "receipt": "docs/validation/common-0p6ng/receipt.json",
-      "scope": "independent library three-setting by four-fuel common-density baseline"
+      "scope": "independent library three-setting by four-fuel common-density baseline",
+      "time_step_convergence": "docs/validation/common-0p6ng/time-step-convergence.json",
+      "time_step_convergence_status": "PASS_INDEPENDENT_LIBRARY_TIME_STEP_CONVERGENCE",
+      "fine_scan": "docs/validation/common-0p6ng/scan-s16-n200.csv"
     }
   },
   "kernel_identity": "54b35a3cf27a6224908c5fcc9a0bc61ade2ba46a237074e68f087f659af928dd",

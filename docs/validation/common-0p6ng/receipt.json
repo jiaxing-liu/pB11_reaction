@@ -13,7 +13,9 @@
     "single_step_n800_csv": "/home/jxliu/data/migration-support/continuation-20261025/common-0p6ng-library-single-step-n800-20261031.csv",
     "single_step_n800_sha256": "6e219e2a3c938f98b917f8bf4ddd73b31bc17595cfc6a684d2dd508b50f2d5cf",
     "source": "/home/jxliu/data/pB11_reaction/tools/study_common_0p6ng.cpp",
-    "source_sha256": "c835797854674f0383de222f02f369622b4ccfd20f633fc895bef1d9c179a55a"
+    "source_sha256": "c835797854674f0383de222f02f369622b4ccfd20f633fc895bef1d9c179a55a",
+    "time_step_scan_s16_n200_csv": "/home/jxliu/data/pB11_reaction/docs/validation/common-0p6ng/scan-s16-n200.csv",
+    "time_step_scan_s16_n200_sha256": "11d0b8069b19e24cacd648cab89e37aae8eaeda9aa0846075e48db639786dc86"
   },
   "command": "/tmp/pb11-common-0p6ng-build/study_common_0p6ng 4 200 0.001",
   "created_utc": "2026-10-31T09:45:00Z",
@@ -29,7 +31,7 @@
     "dhe3",
     "dt"
   ],
-  "interpretation": "The scan supplies a reproducible library-side common-density baseline and twelve setting/fuel rows. It does not close host geometry, transport, full discharge window, or BALDUR acceptance gates.",
+  "interpretation": "The scan supplies a reproducible library-side common-density baseline and an accepted 4-to-16-step refinement at 200 cells. It does not close host geometry, transport, full discharge window, restart/suffix, or BALDUR acceptance gates.",
   "library": {
     "branch": "feature/exl50u-fusion-library",
     "commit_before_uncommitted_tool": "f2ef512",
@@ -54,5 +56,22 @@
     "ip075",
     "ip100"
   ],
-  "status": "PASS_INDEPENDENT_LIBRARY_COMMON_0P6NG_SCAN"
+  "status": "PASS_INDEPENDENT_LIBRARY_COMMON_0P6NG_SCAN",
+  "time_step_convergence_path": "/home/jxliu/data/pB11_reaction/docs/validation/common-0p6ng/time-step-convergence.json",
+  "time_step_convergence_sha256": "50f4faa2f978bd8e840171a17e30027b514e91b546b1367c9849bb9e9d39c1c9",
+  "time_step_convergence_status": "PASS_INDEPENDENT_LIBRARY_TIME_STEP_CONVERGENCE",
+  "time_step_convergence": {
+    "coarse_steps": 4,
+    "fine_steps": 16,
+    "cells": 200,
+    "rows": 12,
+    "max_relative_delta_te": 8.4253230892711e-06,
+    "max_relative_delta_ti": 2.3459453895060735e-08,
+    "max_relative_delta_events": 3.3489813459529625e-06,
+    "max_relative_delta_q": 3.348981345886063e-06,
+    "max_relative_delta_fast_energy": 0.0013967557654028357,
+    "fine_density_ratio_max_abs_error": 0.0,
+    "fine_energy_residual_max": 2.1057392687259173e-16,
+    "status": "PASS_INDEPENDENT_LIBRARY_TIME_STEP_CONVERGENCE"
+  }
 }
