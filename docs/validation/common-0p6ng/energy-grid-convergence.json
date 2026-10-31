@@ -1,0 +1,598 @@
+{
+  "schema_version": 1,
+  "status": "PASS_INDEPENDENT_LIBRARY_ENERGY_GRID_CONVERGENCE",
+  "created_utc": "2026-10-31T11:11:35.076424Z",
+  "scope": "Independent library common 0.6 nG three-setting by four-fuel energy-grid refinement at four accepted steps; no BALDUR or device acceptance.",
+  "command_coarse": "/tmp/pb11-common-0p6ng-build/study_common_0p6ng 4 200 0.001",
+  "command_fine": "/tmp/pb11-common-0p6ng-build/study_common_0p6ng 4 400 0.001",
+  "inputs": {
+    "coarse_cells": 200,
+    "fine_cells": 400,
+    "steps": 4,
+    "duration_s": 0.001,
+    "rows": 12,
+    "settings": [
+      "ip050",
+      "ip075",
+      "ip100"
+    ],
+    "fuels": [
+      "pb",
+      "dd",
+      "dhe3",
+      "dt"
+    ]
+  },
+  "artifacts": {
+    "coarse_csv": "/home/jxliu/data/migration-support/continuation-20261025/common-0p6ng-library-scan-s4-n200-20261031.csv",
+    "coarse_sha256": "86498ef1d2021c66895a1a2fffa614f9e1db04f8c78b34b1f8a11cdebcecc162",
+    "fine_csv": "/home/jxliu/data/pB11_reaction/docs/validation/common-0p6ng/scan-s4-n400.csv",
+    "fine_sha256": "f54f62409a20e852f8d2afc3da54dd5d1d859e5a8e7c93ea6ee15599e0169d96",
+    "source": "/home/jxliu/data/pB11_reaction/tools/study_common_0p6ng.cpp",
+    "source_sha256": "c835797854674f0383de222f02f369622b4ccfd20f633fc895bef1d9c179a55a",
+    "binary": "/tmp/pb11-common-0p6ng-build/study_common_0p6ng",
+    "binary_sha256": "f7ba2f068a11e542911fdf2c02c1ded093c94f21ea9351d1e3e2ceff0b115bb5"
+  },
+  "fine_contract": {
+    "ne_over_0p6nG_max_abs_error": 0.0,
+    "energy_residual_max": 2.136891871203202e-16,
+    "energy_residual_gate": 1e-09
+  },
+  "comparison": {
+    "te_final_keV": {
+      "max_abs_delta": 3.549201011310288e-06,
+      "max_relative_delta": 7.097994130832328e-07,
+      "rows": [
+        {
+          "setting": "ip050",
+          "fuel": "dd",
+          "abs_delta": 2.6518450546575423e-08,
+          "relative_delta": 5.303689100436206e-09
+        },
+        {
+          "setting": "ip050",
+          "fuel": "dhe3",
+          "abs_delta": 3.4647396063292035e-09,
+          "relative_delta": 6.929478197587142e-10
+        },
+        {
+          "setting": "ip050",
+          "fuel": "dt",
+          "abs_delta": 8.897450909373106e-07,
+          "relative_delta": 1.7794645236878255e-07
+        },
+        {
+          "setting": "ip050",
+          "fuel": "pb",
+          "abs_delta": 4.8693030940683e-08,
+          "relative_delta": 9.738599719688862e-09
+        },
+        {
+          "setting": "ip075",
+          "fuel": "dd",
+          "abs_delta": 5.9583886269365394e-08,
+          "relative_delta": 1.1916772162161296e-08
+        },
+        {
+          "setting": "ip075",
+          "fuel": "dhe3",
+          "abs_delta": 7.790669442897524e-09,
+          "relative_delta": 1.5581333754281943e-09
+        },
+        {
+          "setting": "ip075",
+          "fuel": "dt",
+          "abs_delta": 1.999182447143255e-06,
+          "relative_delta": 3.998235416796609e-07
+        },
+        {
+          "setting": "ip075",
+          "fuel": "pb",
+          "abs_delta": 1.0940070183096395e-07,
+          "relative_delta": 2.18801077267928e-08
+        },
+        {
+          "setting": "ip100",
+          "fuel": "dd",
+          "abs_delta": 1.0578076370393319e-07,
+          "relative_delta": 2.115613669794384e-08
+        },
+        {
+          "setting": "ip100",
+          "fuel": "dhe3",
+          "abs_delta": 1.3841218837740143e-08,
+          "relative_delta": 2.768242148033322e-09
+        },
+        {
+          "setting": "ip100",
+          "fuel": "dt",
+          "abs_delta": 3.549201011310288e-06,
+          "relative_delta": 7.097994130832328e-07
+        },
+        {
+          "setting": "ip100",
+          "fuel": "pb",
+          "abs_delta": 1.942084217887441e-07,
+          "relative_delta": 3.884158153851266e-08
+        }
+      ]
+    },
+    "ti_final_keV": {
+      "max_abs_delta": 2.0793009980479837e-08,
+      "max_relative_delta": 1.0396625734478852e-09,
+      "rows": [
+        {
+          "setting": "ip050",
+          "fuel": "dd",
+          "abs_delta": 8.092087000477477e-10,
+          "relative_delta": 4.046044238817699e-11
+        },
+        {
+          "setting": "ip050",
+          "fuel": "dhe3",
+          "abs_delta": 3.7914560380158946e-11,
+          "relative_delta": 1.895728176987008e-12
+        },
+        {
+          "setting": "ip050",
+          "fuel": "dt",
+          "abs_delta": 5.1543693757594156e-09,
+          "relative_delta": 2.577199753917149e-10
+        },
+        {
+          "setting": "ip050",
+          "fuel": "pb",
+          "abs_delta": 3.928590786017594e-10,
+          "relative_delta": 3.9285934090738776e-12
+        },
+        {
+          "setting": "ip075",
+          "fuel": "dd",
+          "abs_delta": 1.832212603858352e-09,
+          "relative_delta": 9.161065518518129e-11
+        },
+        {
+          "setting": "ip075",
+          "fuel": "dhe3",
+          "abs_delta": 8.567369036427408e-11,
+          "relative_delta": 4.28368505267321e-12
+        },
+        {
+          "setting": "ip075",
+          "fuel": "dt",
+          "abs_delta": 1.164654150898059e-08,
+          "relative_delta": 5.823321648116693e-10
+        },
+        {
+          "setting": "ip075",
+          "fuel": "pb",
+          "abs_delta": 8.736975587453344e-10,
+          "relative_delta": 8.736984325250746e-12
+        },
+        {
+          "setting": "ip100",
+          "fuel": "dd",
+          "abs_delta": 3.277449422967038e-09,
+          "relative_delta": 1.6387253053597904e-10
+        },
+        {
+          "setting": "ip100",
+          "fuel": "dhe3",
+          "abs_delta": 1.5295142929971917e-10,
+          "relative_delta": 7.647572734796858e-12
+        },
+        {
+          "setting": "ip100",
+          "fuel": "dt",
+          "abs_delta": 2.0793009980479837e-08,
+          "relative_delta": 1.0396625734478852e-09
+        },
+        {
+          "setting": "ip100",
+          "fuel": "pb",
+          "abs_delta": 1.5348575743701076e-09,
+          "relative_delta": 1.534859618105025e-11
+        }
+      ]
+    },
+    "events_total_m3": {
+      "max_abs_delta": 542645.25,
+      "max_relative_delta": 3.534349898584713e-10,
+      "rows": [
+        {
+          "setting": "ip050",
+          "fuel": "dd",
+          "abs_delta": 165.1484375,
+          "relative_delta": 1.8489244916337757e-11
+        },
+        {
+          "setting": "ip050",
+          "fuel": "dhe3",
+          "abs_delta": 2.3505859375,
+          "relative_delta": 1.7333916804450673e-12
+        },
+        {
+          "setting": "ip050",
+          "fuel": "dt",
+          "abs_delta": 33701.5625,
+          "relative_delta": 8.780014798401249e-11
+        },
+        {
+          "setting": "ip050",
+          "fuel": "pb",
+          "abs_delta": 19.677734375,
+          "relative_delta": 2.861194677881452e-12
+        },
+        {
+          "setting": "ip075",
+          "fuel": "dd",
+          "abs_delta": 840.0625,
+          "relative_delta": 4.1799770318249854e-11
+        },
+        {
+          "setting": "ip075",
+          "fuel": "dhe3",
+          "abs_delta": 11.93896484375,
+          "relative_delta": 3.912954273742723e-12
+        },
+        {
+          "setting": "ip075",
+          "fuel": "dt",
+          "abs_delta": 171153.5,
+          "relative_delta": 1.9817672064797325e-10
+        },
+        {
+          "setting": "ip075",
+          "fuel": "pb",
+          "abs_delta": 98.759765625,
+          "relative_delta": 6.3821968192744535e-12
+        },
+        {
+          "setting": "ip100",
+          "fuel": "dd",
+          "abs_delta": 2667.53125,
+          "relative_delta": 7.466111102849038e-11
+        },
+        {
+          "setting": "ip100",
+          "fuel": "dhe3",
+          "abs_delta": 37.8466796875,
+          "relative_delta": 6.97731699198819e-12
+        },
+        {
+          "setting": "ip100",
+          "fuel": "dt",
+          "abs_delta": 542645.25,
+          "relative_delta": 3.534349898584713e-10
+        },
+        {
+          "setting": "ip100",
+          "fuel": "pb",
+          "abs_delta": 309.41015625,
+          "relative_delta": 1.1247281895171283e-11
+        }
+      ]
+    },
+    "q_j_m3": {
+      "max_abs_delta": 1.5292325770133175e-06,
+      "max_relative_delta": 3.5343488544875544e-10,
+      "rows": [
+        {
+          "setting": "ip050",
+          "fuel": "dd",
+          "abs_delta": 9.606893058844435e-11,
+          "relative_delta": 1.845886888472956e-11
+        },
+        {
+          "setting": "ip050",
+          "fuel": "dhe3",
+          "abs_delta": 6.912248551316225e-12,
+          "relative_delta": 1.7334892947922998e-12
+        },
+        {
+          "setting": "ip050",
+          "fuel": "dt",
+          "abs_delta": 9.497443897998892e-08,
+          "relative_delta": 8.779995323988158e-11
+        },
+        {
+          "setting": "ip050",
+          "fuel": "pb",
+          "abs_delta": 2.737365889515786e-11,
+          "relative_delta": 2.8612517339905687e-12
+        },
+        {
+          "setting": "ip075",
+          "fuel": "dd",
+          "abs_delta": 4.886686610916513e-10,
+          "relative_delta": 4.173055949632685e-11
+        },
+        {
+          "setting": "ip075",
+          "fuel": "dhe3",
+          "abs_delta": 3.510436386022775e-11,
+          "relative_delta": 3.912735138663851e-12
+        },
+        {
+          "setting": "ip075",
+          "fuel": "dt",
+          "abs_delta": 4.823286872124299e-07,
+          "relative_delta": 1.9817655851137492e-10
+        },
+        {
+          "setting": "ip075",
+          "fuel": "pb",
+          "abs_delta": 1.3738343795921537e-10,
+          "relative_delta": 6.3822737155436605e-12
+        },
+        {
+          "setting": "ip100",
+          "fuel": "dd",
+          "abs_delta": 1.551715200776016e-09,
+          "relative_delta": 7.453742226195372e-11
+        },
+        {
+          "setting": "ip100",
+          "fuel": "dhe3",
+          "abs_delta": 1.1128875598842569e-10,
+          "relative_delta": 6.977393255346299e-12
+        },
+        {
+          "setting": "ip100",
+          "fuel": "dt",
+          "abs_delta": 1.5292325770133175e-06,
+          "relative_delta": 3.5343488544875544e-10
+        },
+        {
+          "setting": "ip100",
+          "fuel": "pb",
+          "abs_delta": 4.304112621866807e-10,
+          "relative_delta": 1.1247280975089045e-11
+        }
+      ]
+    },
+    "neutron_energy_j_m3": {
+      "max_abs_delta": 1.2258742572157644e-06,
+      "max_relative_delta": 3.5393366648213005e-10,
+      "rows": [
+        {
+          "setting": "ip050",
+          "fuel": "dd",
+          "abs_delta": 3.52617934851196e-11,
+          "relative_delta": 1.8964015116517452e-11
+        },
+        {
+          "setting": "ip050",
+          "fuel": "dhe3",
+          "abs_delta": 0.0,
+          "relative_delta": 0.0
+        },
+        {
+          "setting": "ip050",
+          "fuel": "dt",
+          "abs_delta": 7.613414254592499e-08,
+          "relative_delta": 8.792392842077783e-11
+        },
+        {
+          "setting": "ip050",
+          "fuel": "pb",
+          "abs_delta": 0.0,
+          "relative_delta": 0.0
+        },
+        {
+          "setting": "ip075",
+          "fuel": "dd",
+          "abs_delta": 1.793649673231812e-10,
+          "relative_delta": 4.2872727089725335e-11
+        },
+        {
+          "setting": "ip075",
+          "fuel": "dhe3",
+          "abs_delta": 0.0,
+          "relative_delta": 0.0
+        },
+        {
+          "setting": "ip075",
+          "fuel": "dt",
+          "abs_delta": 3.866477982228389e-07,
+          "relative_delta": 1.9845626198673697e-10
+        },
+        {
+          "setting": "ip075",
+          "fuel": "pb",
+          "abs_delta": 0.0,
+          "relative_delta": 0.0
+        },
+        {
+          "setting": "ip100",
+          "fuel": "dd",
+          "abs_delta": 5.69554181595322e-10,
+          "relative_delta": 7.657749711456761e-11
+        },
+        {
+          "setting": "ip100",
+          "fuel": "dhe3",
+          "abs_delta": 0.0,
+          "relative_delta": 0.0
+        },
+        {
+          "setting": "ip100",
+          "fuel": "dt",
+          "abs_delta": 1.2258742572157644e-06,
+          "relative_delta": 3.5393366648213005e-10
+        },
+        {
+          "setting": "ip100",
+          "fuel": "pb",
+          "abs_delta": 0.0,
+          "relative_delta": 0.0
+        }
+      ]
+    },
+    "neutron_number_m3": {
+      "max_abs_delta": 542645.25,
+      "max_relative_delta": 3.534349898584713e-10,
+      "rows": [
+        {
+          "setting": "ip050",
+          "fuel": "dd",
+          "abs_delta": 86.908203125,
+          "relative_delta": 1.8770538218661037e-11
+        },
+        {
+          "setting": "ip050",
+          "fuel": "dhe3",
+          "abs_delta": 0.0,
+          "relative_delta": 0.0
+        },
+        {
+          "setting": "ip050",
+          "fuel": "dt",
+          "abs_delta": 33701.5,
+          "relative_delta": 8.779998515745961e-11
+        },
+        {
+          "setting": "ip050",
+          "fuel": "pb",
+          "abs_delta": 0.0,
+          "relative_delta": 0.0
+        },
+        {
+          "setting": "ip075",
+          "fuel": "dd",
+          "abs_delta": 442.078125,
+          "relative_delta": 4.24358173615344e-11
+        },
+        {
+          "setting": "ip075",
+          "fuel": "dhe3",
+          "abs_delta": 0.0,
+          "relative_delta": 0.0
+        },
+        {
+          "setting": "ip075",
+          "fuel": "dt",
+          "abs_delta": 171153.5,
+          "relative_delta": 1.9817672064797325e-10
+        },
+        {
+          "setting": "ip075",
+          "fuel": "pb",
+          "abs_delta": 0.0,
+          "relative_delta": 0.0
+        },
+        {
+          "setting": "ip100",
+          "fuel": "dd",
+          "abs_delta": 1403.76953125,
+          "relative_delta": 7.57969959694222e-11
+        },
+        {
+          "setting": "ip100",
+          "fuel": "dhe3",
+          "abs_delta": 0.0,
+          "relative_delta": 0.0
+        },
+        {
+          "setting": "ip100",
+          "fuel": "dt",
+          "abs_delta": 542645.25,
+          "relative_delta": 3.534349898584713e-10
+        },
+        {
+          "setting": "ip100",
+          "fuel": "pb",
+          "abs_delta": 0.0,
+          "relative_delta": 0.0
+        }
+      ]
+    },
+    "fast_energy_j_m3": {
+      "max_abs_delta": 0.10122226040402893,
+      "max_relative_delta": 0.00021272947805548372,
+      "rows": [
+        {
+          "setting": "ip050",
+          "fuel": "dd",
+          "abs_delta": 0.00036881688074830166,
+          "relative_delta": 0.00010629376960202976
+        },
+        {
+          "setting": "ip050",
+          "fuel": "dhe3",
+          "abs_delta": 4.933534816586871e-05,
+          "relative_delta": 1.2315602070777695e-05
+        },
+        {
+          "setting": "ip050",
+          "fuel": "dt",
+          "abs_delta": 0.012688455876315174,
+          "relative_delta": 5.76376127563198e-05
+        },
+        {
+          "setting": "ip050",
+          "fuel": "pb",
+          "abs_delta": 0.0006965524879056773,
+          "relative_delta": 6.8498153682427e-05
+        },
+        {
+          "setting": "ip075",
+          "fuel": "dd",
+          "abs_delta": 0.0012427330671718195,
+          "relative_delta": 0.0001594934860689004
+        },
+        {
+          "setting": "ip075",
+          "fuel": "dhe3",
+          "abs_delta": 0.00016639415929731172,
+          "relative_delta": 1.8485113188106982e-05
+        },
+        {
+          "setting": "ip075",
+          "fuel": "dt",
+          "abs_delta": 0.04276348162125032,
+          "relative_delta": 8.653782614073947e-05
+        },
+        {
+          "setting": "ip075",
+          "fuel": "pb",
+          "abs_delta": 0.002347525216226387,
+          "relative_delta": 0.00010284199975026807
+        },
+        {
+          "setting": "ip100",
+          "fuel": "dd",
+          "abs_delta": 0.0029409696882609637,
+          "relative_delta": 0.00021272947805548372
+        },
+        {
+          "setting": "ip100",
+          "fuel": "dhe3",
+          "abs_delta": 0.0003941493780867944,
+          "relative_delta": 2.4662459451345058e-05
+        },
+        {
+          "setting": "ip100",
+          "fuel": "dt",
+          "abs_delta": 0.10122226040402893,
+          "relative_delta": 0.00011549107598867859
+        },
+        {
+          "setting": "ip100",
+          "fuel": "pb",
+          "abs_delta": 0.005556598011779101,
+          "relative_delta": 0.00013724870448719503
+        }
+      ]
+    }
+  },
+  "gates": {
+    "rows_complete": true,
+    "density_contract_pass": true,
+    "energy_residual_pass": true,
+    "thermal_energy_metrics_pass": true,
+    "reaction_event_and_q_pass": true,
+    "fast_energy_pass": true
+  },
+  "interpretation": "The 200-to-400 energy-cell refinement is stable for this local coupled operator. It is an independent library grid result only; host spatial transport, full device windows, restart/suffix and BALDUR four-fuel acceptance remain open."
+}

@@ -42,12 +42,19 @@ The paired comparison is recorded in
 cost; its empty output and coordinator interruption remain preserved in the
 paired migration evidence rather than treated as a result.
 
+An independent energy-grid comparison is also accepted at four steps:
+`common-0p6ng/scan-s4-n400.csv` versus the 200-cell baseline, with its checks in
+`common-0p6ng/energy-grid-convergence.json`.
+
 Both accepted 200-cell scans have exact printed `ne/(0.6 nG)` ratios and
 energy residuals below `2.11e-16`.  Between four and sixteen accepted steps,
 the largest relative changes are `8.43e-6` in final electron temperature,
 `3.35e-6` in reaction events and deposited energy, and `1.40e-3` in final fast
 particle energy; all remain below the 2% refinement target.  This is a local
-operator time-step result.  Spatial transport, geometry loss, full declared
+operator time-step result.  The 200-to-400-cell comparison changes final fast
+particle energy by at most `2.13e-4` and all thermal/reaction metrics by less
+than `7.10e-7`.  These are local operator time-step and energy-grid results.
+Spatial transport, geometry loss, full declared
 device windows, restart/suffix behavior and BALDUR acceptance remain open gates.
 
 `common-0p6ng/scan-events.png` is a log-scale event-count view generated

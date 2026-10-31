@@ -15,7 +15,9 @@
     "source": "/home/jxliu/data/pB11_reaction/tools/study_common_0p6ng.cpp",
     "source_sha256": "c835797854674f0383de222f02f369622b4ccfd20f633fc895bef1d9c179a55a",
     "time_step_scan_s16_n200_csv": "/home/jxliu/data/pB11_reaction/docs/validation/common-0p6ng/scan-s16-n200.csv",
-    "time_step_scan_s16_n200_sha256": "11d0b8069b19e24cacd648cab89e37aae8eaeda9aa0846075e48db639786dc86"
+    "time_step_scan_s16_n200_sha256": "11d0b8069b19e24cacd648cab89e37aae8eaeda9aa0846075e48db639786dc86",
+    "energy_grid_scan_s4_n400_csv": "/home/jxliu/data/pB11_reaction/docs/validation/common-0p6ng/scan-s4-n400.csv",
+    "energy_grid_scan_s4_n400_sha256": "f54f62409a20e852f8d2afc3da54dd5d1d859e5a8e7c93ea6ee15599e0169d96"
   },
   "command": "/tmp/pb11-common-0p6ng-build/study_common_0p6ng 4 200 0.001",
   "created_utc": "2026-10-31T09:45:00Z",
@@ -31,7 +33,7 @@
     "dhe3",
     "dt"
   ],
-  "interpretation": "The scan supplies a reproducible library-side common-density baseline and an accepted 4-to-16-step refinement at 200 cells. It does not close host geometry, transport, full discharge window, restart/suffix, or BALDUR acceptance gates.",
+  "interpretation": "The scan supplies a reproducible library-side common-density baseline plus accepted time-step and energy-grid refinements at 200 cells. It does not close host geometry, transport, full discharge window, restart/suffix, or BALDUR acceptance gates.",
   "library": {
     "branch": "feature/exl50u-fusion-library",
     "commit_before_uncommitted_tool": "f2ef512",
@@ -73,5 +75,22 @@
     "fine_density_ratio_max_abs_error": 0.0,
     "fine_energy_residual_max": 2.1057392687259173e-16,
     "status": "PASS_INDEPENDENT_LIBRARY_TIME_STEP_CONVERGENCE"
+  },
+  "energy_grid_convergence_path": "/home/jxliu/data/pB11_reaction/docs/validation/common-0p6ng/energy-grid-convergence.json",
+  "energy_grid_convergence_sha256": "a99cf91124219c8ea8af3936f3f3879c3405633186ffb47d899906960f36d13b",
+  "energy_grid_convergence_status": "PASS_INDEPENDENT_LIBRARY_ENERGY_GRID_CONVERGENCE",
+  "energy_grid_convergence": {
+    "coarse_cells": 200,
+    "fine_cells": 400,
+    "steps": 4,
+    "rows": 12,
+    "max_relative_delta_te": 7.097994130832328e-07,
+    "max_relative_delta_ti": 1.0396625734478852e-09,
+    "max_relative_delta_events": 3.534349898584713e-10,
+    "max_relative_delta_q": 3.5343488544875544e-10,
+    "max_relative_delta_fast_energy": 0.00021272947805548372,
+    "fine_density_ratio_max_abs_error": 0.0,
+    "fine_energy_residual_max": 2.136891871203202e-16,
+    "status": "PASS_INDEPENDENT_LIBRARY_ENERGY_GRID_CONVERGENCE"
   }
 }
