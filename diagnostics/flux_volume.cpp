@@ -1,4 +1,5 @@
 #include "fusion_flux_volume_diagnostic.h"
+#include "fusion_flux_field.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -12,10 +13,23 @@ extern "C" int fusion_c_flux_core_enclosed_volume_diagnostic_v1(
  try {
   if(n<3||n>10000||m<1||m>64||core<1||core>=n-1)
    return PB11_STATUS_OUT_OF_RANGE;
+  if(!x||!a||!d||!F||!C||!std::isfinite(q))
+   return PB11_STATUS_INVALID_ARGUMENT;
+  /* The volume diagnostic consumes geometry only.  Do not route its shell
+   * boundaries through fusion_c_flux_core_eval: that API intentionally uses
+   * a D213 near-axis surrogate, while this monitor must compare the native
+   * Hermite snapshot with host shell volumes.  Keep the historical match_node
+   * argument as an input guard for ABI compatibility, but use the same v1
+   * Hermite geometry evaluator at every non-axis boundary. */
   fusion_flux_field_value_v1 value{};
-  int rc=fusion_c_flux_core_eval(n,m,x,a,d,F,C,core,q,0,&value);
+  /* Validate the supplied snapshot through the native evaluator before the
+   * axis fast path.  This keeps null/non-finite input handling deterministic
+   * even when the requested boundary is the coordinate singularity. */
+  int rc=fusion_c_flux_field_eval(n,m,x,a,d,F,C,x[core],0,&value);
   if(rc)return rc;
   if(q==0){out->version=1;out->angular_nodes=1;return PB11_STATUS_OK;}
+  rc=fusion_c_flux_field_eval(n,m,x,a,d,F,C,q,0,&value);
+  if(rc)return rc;
   int count=1;
   while(count<=3*m)count*=2;
   std::array<double,256> rtheta{},ztheta{};
@@ -26,8 +40,8 @@ extern "C" int fusion_c_flux_core_enclosed_volume_diagnostic_v1(
   double min_jacobian=std::numeric_limits<double>::max();
   for(int j=0;j<count;++j){
    if(j){
-    rc=fusion_c_flux_core_eval(n,m,x,a,d,F,C,core,q,
-                             double(2*pi*j/count),&value);
+    rc=fusion_c_flux_field_eval(n,m,x,a,d,F,C,q,
+                                double(2*pi*j/count),&value);
     if(rc)return rc;
    }
    const double J=value.signed_jacobian_m3;

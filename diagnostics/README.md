@@ -123,18 +123,20 @@ thermal/beam files to check ownership, identity, failure atomicity, destructor
 calls and simulated serializer rejection. Link wrappers belong only to the test
 executable. These are engineering tests, never nuclear/trajectory acceptance.
 
-## Enclosed Fourier/core volume diagnostic
+## Enclosed Fourier volume diagnostic
 
 `fusion_c_flux_core_enclosed_volume_diagnostic_v1` is a stateless C ABI in the
-optional diagnostics component. It reuses the existing symmetric Fourier/core
-field model and computes signed toroidal volume from `pi integral R² Z_theta`
-on one boundary. A uniform power-of-two angular grid greater than three times
-the harmonic count integrates that finite Fourier polynomial exactly in exact
+optional diagnostics component. It reuses the supplied symmetric Fourier
+snapshot and evaluates every non-axis boundary with the native Hermite geometry
+interpolator before computing signed toroidal volume from `pi integral R²
+Z_theta`. A uniform power-of-two angular grid greater than three times the
+harmonic count integrates that finite Fourier polynomial exactly in exact
 arithmetic; floating-point evaluation and very small/thin-volume conditioning
-remain the caller's responsibility. Constant-radius terms that integrate to zero
-are removed before summation to reduce cancellation. The zero-mean radius is
-recovered by Fourier projection of its angular derivative, avoiding subtraction
-of nearly equal absolute radii near the axis. Axis volume is zero.
+remain the caller's responsibility. The historical `match_node` argument is
+retained for ABI compatibility and input guarding, but the optional D213
+regular-core surrogate is deliberately not applied to this geometry-only
+diagnostic. Constant-radius terms that integrate to zero are removed before
+summation to reduce cancellation. Axis volume is zero.
 
 The API checks sampled boundary orientation and reports the minimum sampled
 absolute Jacobian. It does not prove global nesting, interior regularity, physical

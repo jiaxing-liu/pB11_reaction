@@ -1,5 +1,8 @@
 #include "fusion_flux_volume_diagnostic.h"
+#include "fusion_flux_core.h"
+#include "fusion_flux_field.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -43,6 +46,38 @@ struct Snapshot {
   return static_cast<double>(2*static_cast<long double>(pi)*pi*sum/count);
  }
 };
+struct IrregularSnapshot {
+ std::array<double,4> x{0.,.2,.5,1.};
+ std::array<double,12> a{},d{};
+ std::array<double,4> F{1.6,1.6,1.6,1.6},C{0.,.02,.05,.08};
+ IrregularSnapshot(){
+  const double values[4][3]={{2.00,0.00,0.00},{2.06,.09,.13},
+                             {2.13,.18,.26},{2.25,.29,.38}};
+  const double slopes[4][3]={{0.00,.45,.70},{.18,.35,.62},
+                             {.22,.30,.55},{.15,.22,.45}};
+  for(int i=0;i<4;++i)for(int k=0;k<3;++k){a[3*i+k]=values[i][k];d[3*i+k]=slopes[i][k];}
+ }
+ int native(double q,double theta,fusion_flux_field_value_v1*out)const{
+  return fusion_c_flux_field_eval(4,1,x.data(),a.data(),d.data(),F.data(),C.data(),q,theta,out);
+ }
+ int surrogate(double q,double theta,fusion_flux_field_value_v1*out)const{
+  return fusion_c_flux_core_eval(4,1,x.data(),a.data(),d.data(),F.data(),C.data(),1,q,theta,out);
+ }
+ int call(double q,fusion_flux_volume_diagnostic_v1*out)const{
+  return fusion_c_flux_core_enclosed_volume_diagnostic_v1(4,1,x.data(),a.data(),d.data(),F.data(),C.data(),1,q,out);
+ }
+};
+template<class Eval>
+double dense_volume(Eval&& eval){
+ constexpr int count=65536;long double sum=0;
+ for(int j=0;j<count;++j){
+  fusion_flux_field_value_v1 value{};
+  const double theta=2*pi*(j+.5)/count;
+  require(eval(theta,&value)==PB11_STATUS_OK,"dense evaluator status");
+  sum+=static_cast<long double>(value.R_m)*value.R_m*value.Z_theta_m;
+ }
+ return static_cast<double>(2*static_cast<long double>(pi)*pi*sum/count);
+}
 bool cleared(const fusion_flux_volume_diagnostic_v1& v){
  return v.version==0&&v.angular_nodes==0&&v.boundary_orientation==0&&v.reserved==0&&
  v.signed_volume_m3==0&&v.absolute_volume_m3==0&&v.min_abs_boundary_jacobian_m3==0;
@@ -81,6 +116,19 @@ int main(){try{
    require(v.angular_nodes>3*m&&(v.angular_nodes&(v.angular_nodes-1))==0,"angular rule");
   }
  }
+ IrregularSnapshot irregular;
+ fusion_flux_volume_diagnostic_v1 repaired{};
+ const double irregular_q=.1;
+ require(irregular.call(irregular_q,&repaired)==PB11_STATUS_OK,"native Hermite diagnostic status");
+ const double native=dense_volume([&](double theta,fusion_flux_field_value_v1*out){
+  return irregular.native(irregular_q,theta,out);
+ });
+ const double surrogate=dense_volume([&](double theta,fusion_flux_field_value_v1*out){
+  return irregular.surrogate(irregular_q,theta,out);
+ });
+ near(repaired.signed_volume_m3,native,2e-10);
+ require(std::abs(native-surrogate)>1e-5*std::max(std::abs(native),1e-12),
+         "near-axis surrogate did not differ from native Hermite volume");
  Snapshot maximum(64);
  for(int i=0;i<4;++i)for(int h=2;h<=64;++h){
   const int k=i*129;

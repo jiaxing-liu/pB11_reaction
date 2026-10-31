@@ -9,8 +9,11 @@ typedef struct fusion_flux_volume_diagnostic_v1 {
  double signed_volume_m3, absolute_volume_m3;
  double min_abs_boundary_jacobian_m3;
 } fusion_flux_volume_diagnostic_v1;
-/* Enclosed toroidal volume of the supplied symmetric Fourier/core snapshot.
- * Layout, units, regular-core model and domain are fusion_flux_core.h's.
+/* Enclosed toroidal volume of the supplied symmetric Fourier snapshot.
+ * Layout, units and domain are fusion_flux_field.h's.  The historical
+ * match_node argument is retained for ABI compatibility and input guarding;
+ * volume boundaries use the native Hermite geometry evaluator directly and
+ * do not apply the optional D213 regular-core surrogate.
  * V = pi integral R(theta)^2 dZ/dtheta dtheta. R-independent constant terms
  * integrate to zero and are removed before summation to reduce cancellation.
  * The zero-mean radius is recovered from its angular derivative by Fourier
