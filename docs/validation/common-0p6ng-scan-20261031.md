@@ -1,0 +1,46 @@
+# Common 0.6 nG library baseline — 2026-10-31
+
+This checkpoint runs the independent coupled thermal/fast-particle operator at
+three public-control settings and four fuel choices.  It is a library-side
+baseline for the M5/M6 campaign; it is not a BALDUR discharge or a full-window
+device acceptance result.
+
+The settings use the documented Greenwald convention with `a = 0.40 m`:
+
+```text
+nG = Ip(MA)/(pi*a(m)^2) * 1e20 m^-3
+ne = 0.6*nG
+```
+
+`Ip` is 0.50, 0.75 and 1.00 MA.  The fuel mixtures are charge balanced at the
+target electron density; a fully stripped carbon bath is 0.001 `ne`.  The
+common initial electron temperature is 5 keV, the ion temperature is 20 keV
+for DD, D-He3 and DT, and 100 keV for p-B11.  The operator uses its existing
+closed local model, handoff enabled, angular order 8, Coulomb logarithm 15,
+four first-order steps over 1 ms, and 200 energy cells.  No external source,
+escape or host geometry is supplied.
+
+Reproduce the twelve rows after configuring the library with the documented
+dependency prefix:
+
+```text
+cmake -S . -B /tmp/pb11-common-0p6ng-build -DBUILD_TESTING=ON \
+  -DPB11_BUILD_FORTRAN=OFF -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH=/path/to/Boost-prefix
+cmake --build /tmp/pb11-common-0p6ng-build --target study_common_0p6ng -j4
+/tmp/pb11-common-0p6ng-build/study_common_0p6ng 4 200 0.001
+```
+
+The accepted output is `common-0p6ng-scan-s4-n200-20261031.csv`; its receipt
+records source and executable hashes, all twelve fuel/setting keys, the density
+ratio check and the energy residual.  `common-0p6ng-single-step-n800-20261031.csv`
+is a one-step, 800-cell reference.  The attempted 16-step, 800-cell scan was
+stopped after the direct pB source integration showed hour-scale cost; its
+empty output and coordinator interruption are preserved in the paired
+migration evidence rather than treated as a result.
+
+The accepted 200-cell scan has exact printed `ne/(0.6 nG)` ratios and a maximum
+local energy residual of `1.7046185469721406e-16`.  These checks establish the
+library contract and a reproducible twelve-row baseline only.  Spatial
+transport, geometry loss, full declared device windows, restart/suffix
+behavior and BALDUR acceptance remain open gates.

@@ -1,0 +1,53 @@
+{
+  "artifacts": {
+    "binary": "/tmp/pb11-common-0p6ng-build/study_common_0p6ng",
+    "binary_sha256": "f7ba2f068a11e542911fdf2c02c1ded093c94f21ea9351d1e3e2ceff0b115bb5",
+    "cmake": "/home/jxliu/data/pB11_reaction/CMakeLists.txt",
+    "cmake_sha256": "250c6705e0cc6b8afea396f908b823fff1daaa8271337e3b86331f7b003a529b",
+    "scan_csv": "/home/jxliu/data/migration-support/continuation-20261025/common-0p6ng-library-scan-s4-n200-20261031.csv",
+    "scan_sha256": "86498ef1d2021c66895a1a2fffa614f9e1db04f8c78b34b1f8a11cdebcecc162",
+    "single_step_n800_csv": "/home/jxliu/data/migration-support/continuation-20261025/common-0p6ng-library-single-step-n800-20261031.csv",
+    "single_step_n800_sha256": "6e219e2a3c938f98b917f8bf4ddd73b31bc17595cfc6a684d2dd508b50f2d5cf",
+    "source": "/home/jxliu/data/pB11_reaction/tools/study_common_0p6ng.cpp",
+    "source_sha256": "c835797854674f0383de222f02f369622b4ccfd20f633fc895bef1d9c179a55a"
+  },
+  "command": "/tmp/pb11-common-0p6ng-build/study_common_0p6ng 4 200 0.001",
+  "created_utc": "2026-10-31T09:45:00Z",
+  "density_contract": {
+    "formula": "nG=Ip/(pi*a^2)*1e20; ne=0.6*nG",
+    "minor_radius_m": 0.4,
+    "ne_over_0p6nG_max_abs_error": 0.0
+  },
+  "fuels": [
+    "pb",
+    "dd",
+    "dhe3",
+    "dt"
+  ],
+  "interpretation": "The scan supplies a reproducible library-side common-density baseline and twelve setting/fuel rows. It does not close host geometry, transport, full discharge window, or BALDUR acceptance gates.",
+  "library": {
+    "branch": "feature/exl50u-fusion-library",
+    "commit_before_uncommitted_tool": "f2ef512",
+    "native_solver_calls": 0,
+    "repo": "/home/jxliu/data/pB11_reaction"
+  },
+  "numerical_contract": {
+    "angular_order": 8,
+    "cells": 200,
+    "coulomb_log": 15.0,
+    "duration_s": 0.001,
+    "energy_residual_gate": 1e-09,
+    "energy_residual_max": 1.7046185469721406e-16,
+    "handoff_enabled": 1,
+    "steps": 4
+  },
+  "rows": 12,
+  "schema_version": 1,
+  "scope": "Independent C++ coupled thermal/fast-particle baseline; not BALDUR full-window acceptance",
+  "settings": [
+    "ip050",
+    "ip075",
+    "ip100"
+  ],
+  "status": "PASS_INDEPENDENT_LIBRARY_COMMON_0P6NG_SCAN"
+}

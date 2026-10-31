@@ -733,6 +733,8 @@ if(BUILD_TESTING)
     target_link_libraries(study_birth_table PRIVATE pb11::pb11)
     add_executable(study_coupled_thermal tools/study_coupled_thermal.cpp)
     target_link_libraries(study_coupled_thermal PRIVATE pb11::pb11)
+    add_executable(study_common_0p6ng tools/study_common_0p6ng.cpp)
+    target_link_libraries(study_common_0p6ng PRIVATE pb11::pb11)
 
     add_executable(test_fusion_beam_birth_composition tests/test_fusion_beam_birth_composition.cpp)
     target_link_libraries(test_fusion_beam_birth_composition PRIVATE pb11::pb11)
