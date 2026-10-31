@@ -1,0 +1,59 @@
+{
+  "baldur_acceptance": false,
+  "baseline_full_suite": {
+    "Fortran_compiler": "ifx 2026.1.1",
+    "elapsed_s": 83.91,
+    "passed": 120,
+    "receipt": "docs/validation/ifx-validation-20261018.json",
+    "source_commit": "ff6c200d6b61bfd13e004ed143e7c614dad810fb",
+    "tests": 120
+  },
+  "baseline_validation_receipts": [
+    "docs/validation/install-package-20261010.json",
+    "docs/validation/install-package-fortran-20261010.json",
+    "docs/validation/package-core-regression-20261010.json",
+    "docs/validation/pb-fast-floor-regression-20261010.json",
+    "docs/validation/ifx-validation-20261018.json"
+  ],
+  "branch": "feature/exl50u-fusion-library",
+  "commit": "a9f9d491cd342f62fa2694cfcd479c22e0a93e03",
+  "incremental_validation": {
+    "baldur_runtime_calls": 0,
+    "cpp_test": "PASS",
+    "fortran_abi_test": "PASS",
+    "native_solver_calls": 0,
+    "physics_acceptance": false,
+    "receipt": "docs/validation/d1087-flux-volume-hermite-regression-20261031.json",
+    "scope": "native-Hermite enclosed-volume diagnostic and Fortran ABI fixture",
+    "source_commit": "a9f9d491cd342f62fa2694cfcd479c22e0a93e03"
+  },
+  "incremental_validation_receipts": [
+    "docs/validation/d1087-flux-volume-hermite-regression-20261031.json"
+  ],
+  "kernel_identity": "54b35a3cf27a6224908c5fcc9a0bc61ade2ba46a237074e68f087f659af928dd",
+  "known_open_gates": [
+    "full host spatial loss and transport convergence",
+    "BALDUR four-fuel full-window acceptance",
+    "broader platform/compiler coverage beyond recorded Linux configurations",
+    "BALDUR D1028 native-Hermite runtime field/source validation after the live owner is terminal"
+  ],
+  "package": "pb11_reaction",
+  "physics_acceptance": false,
+  "schema_version": 2,
+  "scope": {
+    "beam_birth_and_fast_sources": true,
+    "coupled_trial_rollback": true,
+    "device_host_coupling": false,
+    "fortran_iso_c_binding": true,
+    "public_c_abi": true,
+    "public_cpp_api": true,
+    "thermal_network": true
+  },
+  "status": "pre_release_candidate",
+  "validated_install_consumers": {
+    "cxx": "pass",
+    "fortran_gfortran": "pass",
+    "fortran_ifx_2026_1_1": "pass"
+  },
+  "version": "1.0.1-pre.20261031"
+}

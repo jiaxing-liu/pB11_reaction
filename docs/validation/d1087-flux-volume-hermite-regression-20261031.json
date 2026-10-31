@@ -1,0 +1,46 @@
+{
+  "schema": "d1087_flux_volume_hermite_regression_v1",
+  "created_utc": "2026-10-31T07:36:32.154266+00:00",
+  "purpose": "Validate the D1028 geometry-volume diagnostic repair offline before rebuilding or rerunning BALDUR.",
+  "source_repo": "/home/jxliu/data/pB11_reaction",
+  "branch": "feature/exl50u-fusion-library",
+  "commit": "a9f9d491cd342f62fa2694cfcd479c22e0a93e03",
+  "source_sha256": {
+    "diagnostics/flux_volume.cpp": "784e0592427c2d28f65c6fddd0a0884d396c3a8db4dbe5a2deaef2f3bf1dba42",
+    "diagnostics/include/fusion_flux_volume_diagnostic.h": "d94339b9fdb20c5a2cd8958bc3ce01de779e683dff62ffd5a625d956f462962e",
+    "diagnostics/tests/test_flux_volume.cpp": "abdd9d684a58fd933baea4e2e23fa16c0f574ea547cffb4f4b1ab361312d205a"
+  },
+  "build": {
+    "directory": "/tmp/pb11-d1087-volume-build",
+    "binary": "/tmp/pb11-d1087-volume-build/diagnostics/test_diagnostic_flux_volume",
+    "binary_sha256": "da561001d67358c04578f4e5990e5cc18e200fb6b3ebc115c064c8f6a713bf9e",
+    "configuration": "CMake PB11_BUILD_DIAGNOSTICS=ON; PB11_BUILD_FORTRAN=OFF; BUILD_TESTING=ON; dependency prefix independent-install-check/dependencies/extracted/usr"
+  },
+  "command": "cmake --build /tmp/pb11-d1087-volume-build --target test_diagnostic_flux_volume -j4 && ctest --test-dir /tmp/pb11-d1087-volume-build -R ^diagnostic_flux_volume$ --output-on-failure",
+  "returncode": 0,
+  "test": "diagnostic_flux_volume",
+  "result": "PASS",
+  "regression": {
+    "native_volume_diagnostic": "Uses fusion_c_flux_field_eval (native cubic-Hermite geometry) at every non-axis angular sample.",
+    "independent_check": "65536-point midpoint line integral of R^2 Z_theta using the native field evaluator matches the diagnostic.",
+    "surrogate_guard": "The same irregular Hermite snapshot evaluated through fusion_c_flux_core_eval (D213 near-axis surrogate) differs from native volume by more than the regression threshold.",
+    "abi": "Historical match_node/core argument remains range-checked for ABI compatibility; it no longer selects a surrogate geometry path."
+  },
+  "scope": {
+    "native_solver_calls": 0,
+    "baldur_runtime_calls": 0,
+    "physics_acceptance": false,
+    "next_required": "Rebuild the BALDUR adapter and rerun the authorized successor or a fresh post-successor validation after the currently live D1087 process is terminal and its prefix is reviewed.",
+    "fortran_wrapper_abi": "PASS; no BALDUR ABI source change required"
+  },
+  "fortran_abi_check": {
+    "build_directory": "/tmp/pb11-d1087-volume-fortran-build",
+    "command": "cmake -S /home/jxliu/data/pB11_reaction -B /tmp/pb11-d1087-volume-fortran-build -DCMAKE_PREFIX_PATH=/home/jxliu/data/migration-support/continuation-20261025/independent-install-check/dependencies/extracted/usr -DPB11_BUILD_DIAGNOSTICS=ON -DPB11_BUILD_FORTRAN=ON -DBUILD_TESTING=ON && cmake --build /tmp/pb11-d1087-volume-fortran-build --target test_diagnostic_flux_volume_fortran -j4 && ctest --test-dir /tmp/pb11-d1087-volume-fortran-build -R ^diagnostic_flux_volume_fortran$ --output-on-failure",
+    "test": "diagnostic_flux_volume_fortran",
+    "result": "PASS",
+    "returncode": 0,
+    "binary": "/tmp/pb11-d1087-volume-fortran-build/diagnostics/test_diagnostic_flux_volume_fortran",
+    "binary_sha256": "558d66b8047ce04b7154afa1cf9982fdfbf311f8c07f40227c0ef3a1a9bdb19e",
+    "native_solver_calls": 0
+  }
+}
