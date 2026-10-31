@@ -390,7 +390,21 @@ contains
       trial_thermal_number_m3 = 0.0_c_double
       trial_s_m3 = 0.0_c_double
       trial_t_m3 = 0.0_c_double
-      mapped_packets = 0.0_c_double
+      ! Clear the actual assumed-shape argument before validating its extents.
+      ! A malformed caller may pass a temporary packet section smaller than
+      ! `cells`; intrinsic assignment can otherwise use the expected contract
+      ! extent and write past that temporary before the shape check returns.
+      if (size(mapped_packets,1,kind=c_size_t) > 0_c_size_t .and. &
+           size(mapped_packets,2,kind=c_size_t) > 0_c_size_t .and. &
+           size(mapped_packets,3,kind=c_size_t) > 0_c_size_t .and. &
+           size(mapped_packets,4,kind=c_size_t) > 0_c_size_t) then
+         call clear_bytes(c_loc(mapped_packets(1,1,1,1)), &
+              int(size(mapped_packets,1),c_size_t) * &
+              int(size(mapped_packets,2),c_size_t) * &
+              int(size(mapped_packets,3),c_size_t) * &
+              int(size(mapped_packets,4),c_size_t) * &
+              c_sizeof(mapped_packets(1,1,1,1)))
+      end if
       outside_count = 0_c_int64_t
       call clear_bytes(c_loc(out), c_sizeof(out))
       call clear_bytes(c_loc(diagnostics), c_sizeof(diagnostics))
