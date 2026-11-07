@@ -155,3 +155,13 @@ The optional `pb11::capture_fortran` component also supplies
 `fusion_flux_volume_fortran`, a direct ISO_C_BINDING type/interface with the same
 explicit arrays and units. C++ and Fortran analytic volume/error-path tests are
 registered with CTest when their languages are available.
+
+`fusion_c_flux_core_geometry_diagnostic_v1` extends this read-only diagnostic
+with the signed and absolute radial derivative `dV/dxi`. It differentiates the
+same piecewise-cubic Hermite snapshot analytically, including the radial
+derivative of `Z_theta`; it does not finite-difference volumes or change host
+state. The returned absolute derivative uses the sampled boundary orientation,
+and the axis path returns exact zero after common snapshot validation. This API
+is still a geometry monitor only: callers must compare it with their own host
+epochs and must not replace host `AVI`, compression, face-rate, source, or
+energy ledgers until a complete transaction has been qualified.

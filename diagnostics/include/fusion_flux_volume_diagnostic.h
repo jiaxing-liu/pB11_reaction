@@ -9,6 +9,12 @@ typedef struct fusion_flux_volume_diagnostic_v1 {
  double signed_volume_m3, absolute_volume_m3;
  double min_abs_boundary_jacobian_m3;
 } fusion_flux_volume_diagnostic_v1;
+typedef struct fusion_flux_geometry_diagnostic_v1 {
+ int version, angular_nodes, boundary_orientation, reserved;
+ double signed_volume_m3, absolute_volume_m3;
+ double signed_dvolume_dxi_m3, absolute_dvolume_dxi_m3;
+ double min_abs_boundary_jacobian_m3;
+} fusion_flux_geometry_diagnostic_v1;
 /* Enclosed toroidal volume of the supplied symmetric Fourier snapshot.
  * Layout, units and domain are fusion_flux_field.h's.  The historical
  * match_node argument is retained for ABI compatibility and input guarding;
@@ -36,6 +42,16 @@ int fusion_c_flux_core_enclosed_volume_diagnostic_v1(int nodes,int harmonics,
  const double*xi,const double*coeff_m,const double*slopes_m,const double*F_T_m,
  const double*C_T_m2,int match_node,double point_xi,
  fusion_flux_volume_diagnostic_v1*out);
+/* The same read-only Hermite snapshot, with the signed and absolute radial
+ * derivative of the enclosed volume at point_xi.  The derivative is obtained
+ * from the analytic derivative of the same piecewise-cubic field and the same
+ * periodic angular rule; it is not a finite-difference estimate.  At the
+ * coordinate axis both volume and derivative are returned as exact zero.
+ */
+int fusion_c_flux_core_geometry_diagnostic_v1(int nodes,int harmonics,
+ const double*xi,const double*coeff_m,const double*slopes_m,const double*F_T_m,
+ const double*C_T_m2,int match_node,double point_xi,
+ fusion_flux_geometry_diagnostic_v1*out);
 #ifdef __cplusplus
 }
 #endif

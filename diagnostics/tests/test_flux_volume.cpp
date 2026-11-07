@@ -32,6 +32,7 @@ struct Snapshot {
   return fusion_c_flux_core_enclosed_volume_diagnostic_v1(4,m,x.data(),a.data(),d.data(),F.data(),C.data(),core,q,out);
  }
  double analytic(double q)const{return 2*pi*pi*(2+shift*q*q)*.4*elong*q*q;}
+ double analytic_derivative(double q)const{return 3.2*pi*pi*elong*(q+shift*q*q*q);}
  // Independent dense midpoint line integral of the explicitly prescribed shape;
  // this never calls either diagnostic or field evaluator and keeps the full R^2.
  double dense(double q)const{
@@ -83,9 +84,16 @@ bool cleared(const fusion_flux_volume_diagnostic_v1& v){
  v.signed_volume_m3==0&&v.absolute_volume_m3==0&&v.min_abs_boundary_jacobian_m3==0;
 }
 void poison(fusion_flux_volume_diagnostic_v1&v){v={7,7,7,7,7,7,7};}
+bool cleared_geometry(const fusion_flux_geometry_diagnostic_v1& v){
+ return v.version==0&&v.angular_nodes==0&&v.boundary_orientation==0&&v.reserved==0&&
+  v.signed_volume_m3==0&&v.absolute_volume_m3==0&&v.signed_dvolume_dxi_m3==0&&
+  v.absolute_dvolume_dxi_m3==0&&v.min_abs_boundary_jacobian_m3==0;
+}
+void poison_geometry(fusion_flux_geometry_diagnostic_v1&v){v={7,7,7,7,7,7,7,7,7};}
 }
 int main(){try{
  fusion_flux_volume_diagnostic_v1 v{};
+ fusion_flux_geometry_diagnostic_v1 g{};
  for(double elong:{.4,.6,-.6})for(double shift:{0.,.025}){
   Snapshot s(1,shift,elong);
   for(int core:{1,2}){
@@ -108,6 +116,19 @@ int main(){try{
    fusion_flux_volume_diagnostic_v1 inner{},outer{};
    require(s.call(.15,&inner,core)==0&&s.call(.85,&outer,core)==0,"shell status");
    near(outer.signed_volume_m3-inner.signed_volume_m3,s.analytic(.85)-s.analytic(.15));
+   for(double q:{1e-6,.03,.199999,.2,.500001,.8,1.}){
+    require(fusion_c_flux_core_geometry_diagnostic_v1(4,1,s.x.data(),s.a.data(),s.d.data(),
+      s.F.data(),s.C.data(),core,q,&g)==PB11_STATUS_OK,"geometry derivative status");
+    near(g.signed_volume_m3,s.analytic(q),2e-12);
+    near(g.signed_dvolume_dxi_m3,s.analytic_derivative(q),2e-11);
+    near(g.absolute_dvolume_dxi_m3,std::abs(s.analytic_derivative(q)),2e-11);
+    require(g.angular_nodes>3&&g.min_abs_boundary_jacobian_m3>0,"geometry derivative metadata");
+   }
+   require(fusion_c_flux_core_geometry_diagnostic_v1(4,1,s.x.data(),s.a.data(),s.d.data(),
+     s.F.data(),s.C.data(),core,0,&g)==PB11_STATUS_OK,"geometry derivative axis status");
+   require(g.version==1&&g.angular_nodes==1&&g.boundary_orientation==0&&
+     g.signed_volume_m3==0&&g.signed_dvolume_dxi_m3==0&&g.absolute_dvolume_dxi_m3==0&&
+     g.min_abs_boundary_jacobian_m3==0,"geometry derivative axis exact zero");
   }
  }
  for(int m:{2,3}){Snapshot s(m,.015);
@@ -129,6 +150,17 @@ int main(){try{
  near(repaired.signed_volume_m3,native,2e-10);
  require(std::abs(native-surrogate)>1e-5*std::max(std::abs(native),1e-12),
          "near-axis surrogate did not differ from native Hermite volume");
+ fusion_flux_geometry_diagnostic_v1 irregular_metrics{};
+ require(fusion_c_flux_core_geometry_diagnostic_v1(4,1,irregular.x.data(),irregular.a.data(),
+   irregular.d.data(),irregular.F.data(),irregular.C.data(),1,irregular_q,&irregular_metrics)==PB11_STATUS_OK,
+   "irregular geometry derivative status");
+ const double h=1.e-5;
+ const double finite_derivative=(
+   dense_volume([&](double theta,fusion_flux_field_value_v1*out){return irregular.native(irregular_q-2*h,theta,out);})-
+   8*dense_volume([&](double theta,fusion_flux_field_value_v1*out){return irregular.native(irregular_q-h,theta,out);})+
+   8*dense_volume([&](double theta,fusion_flux_field_value_v1*out){return irregular.native(irregular_q+h,theta,out);})-
+   dense_volume([&](double theta,fusion_flux_field_value_v1*out){return irregular.native(irregular_q+2*h,theta,out);}))/(12*h);
+ near(irregular_metrics.signed_dvolume_dxi_m3,finite_derivative,2e-8);
  Snapshot maximum(64);
  for(int i=0;i<4;++i)for(int h=2;h<=64;++h){
   const int k=i*129;
@@ -160,6 +192,10 @@ int main(){try{
  }
  Snapshot folded(1,1.);poison(v);
  require(folded.call(1,&v)==PB11_STATUS_NUMERICAL_FAILURE&&cleared(v),"boundary orientation failure");
+ poison_geometry(g);
+ require(fusion_c_flux_core_geometry_diagnostic_v1(4,1,s.x.data(),s.a.data(),s.d.data(),
+   s.F.data(),s.C.data(),1,1.1,&g)==PB11_STATUS_OUT_OF_RANGE&&cleared_geometry(g),
+   "geometry derivative invalid output clearing");
  std::cout<<"flux volume analytic, dense Fourier, continuity, shell and invalid-input checks passed\n";
  return EXIT_SUCCESS;
  }catch(const std::exception&e){std::cerr<<e.what()<<'\n';return EXIT_FAILURE;}
