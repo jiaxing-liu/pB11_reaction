@@ -787,6 +787,10 @@ if(BUILD_TESTING)
     target_link_libraries(test_fusion_pb_source_energy PRIVATE pb11::pb11)
     add_test(NAME fusion_pb_source_energy_tests COMMAND test_fusion_pb_source_energy)
 
+    add_executable(test_fusion_pb_source_energy_fp tests/test_fusion_pb_source_energy_fp.cpp)
+    target_link_libraries(test_fusion_pb_source_energy_fp PRIVATE pb11::pb11)
+    add_test(NAME fusion_pb_source_energy_fp_tests COMMAND test_fusion_pb_source_energy_fp)
+
     add_executable(test_fusion_pb_population tests/test_fusion_pb_population.cpp)
     target_link_libraries(test_fusion_pb_population PRIVATE pb11::pb11)
     add_test(NAME fusion_pb_population_tests COMMAND test_fusion_pb_population)

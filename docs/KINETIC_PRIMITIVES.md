@@ -130,3 +130,19 @@ energy residual -4.93559e-328 J/m3 and internal S-to-T energy transfer
 otherwise resolved multi-MeV alpha evolution. Tests now cover a weak bath beside
 a resolved bath, trace energy with an unrepresentable residual, and a one-cell
 birth amount below half a double subnormal. Overflow rejection is retained.
+
+## pB mapped-source coupling smoke
+
+The focused `fusion_pb_source_energy_fp` test composes a two-node p-B source
+with `fusion_c_pb_source_energy_grid`, then passes only its mapped cell births
+to `fusion_c_energy_fp_trial`. The caller explicitly supplies the reaction
+measure, two fixed bath temperatures, diffusion coefficients, escape, and
+first-cell thermalization policy. The bridge's below/above-center-hull number
+and energy remain separate spill ledgers; they are never inserted into the
+kinetic grid as a floor or an implicit thermal source.
+
+The test checks that mapped births reproduce the FP born number/energy, the
+FP particle and bath-energy ledgers close, repeated trials are byte-identical,
+and an invalid bath clears outputs. This validates source-spectrum to
+slowing/thermalization bookkeeping only. It does not define a physical ash
+transfer, an angular/laboratory model, an evolving bath, or BALDUR acceptance.
