@@ -48,8 +48,9 @@ struct Grid {
 
 Grid make_grid() {
     // A small but useful grid: a real zero lower edge, an eV-scale first
-    // center for the FP operator, and a linear tail through all charged DT
-    // products.  No pB channel is enabled in these tests.
+    // center for the FP operator, and a linear tail through all charged
+    // products.  The ordinary fixture keeps pB disabled; the focused pB test
+    // below enables its fast-target channel explicitly.
     constexpr int log_cells = 48;
     constexpr int linear_cells = 64;
     constexpr int cells = 1 + log_cells + linear_cells;
@@ -245,6 +246,50 @@ int call_fast(const Inputs& inputs, double dt_s, Trial& trial) {
         inputs.old_s.data(), inputs.old_t.data(), inputs.external_birth.data(),
         inputs.escape.data(), trial.thermal_number.data(), trial.s.data(),
         trial.t.data(), &trial.result);
+}
+
+Inputs make_pb_fast_inputs() {
+    Inputs inputs;
+    inputs.thermal_number.fill(0.0);
+    inputs.thermal_number[FUSION_BORON11] = 5.0e19;
+    inputs.electron_density_m3 = 1.0e20;
+    const double kT = 10.0 * kKeVJ;
+    inputs.electron_energy_J_m3 = 1.5 * inputs.electron_density_m3 * kT;
+    inputs.ion_energy_J_m3 = 1.5 * inputs.thermal_number[FUSION_BORON11] * kT;
+    inputs.thermal_charge_squared = {{1.0, 1.0, 1.0, 4.0, 4.0, 25.0}};
+    std::fill(inputs.old_s.begin(), inputs.old_s.end(), 0.0);
+    std::fill(inputs.old_t.begin(), inputs.old_t.end(), 0.0);
+    std::fill(inputs.external_birth.begin(), inputs.external_birth.end(), 0.0);
+    std::fill(inputs.escape.begin(), inputs.escape.end(), 0.0);
+    inputs.options = make_options({{0, 0, 0, 0, 0}});
+    // Keep the beam parent inside the published pB fast-event domain.
+    inputs.options.birth.relative_max_J = 1.0 * kMeVJ;
+    inputs.fast_options = make_fast_options({{1, 0, 0, 0, 0}});
+    const int cell = nearest_cell(inputs.grid, 0.6 * kMeVJ);
+    const std::size_t index = static_cast<std::size_t>(FUSION_PROTON) *
+                                  inputs.grid.cells() +
+                              static_cast<std::size_t>(cell);
+    inputs.old_s[index] = 1.0e19;
+    return inputs;
+}
+
+int call_pb_floor(const Inputs& inputs, double dt_s, Trial& trial,
+                  fusion_birth_floor_ledger_v1& floor_ledger) {
+    fusion_handoff_diagnostics_v1 diagnostics{};
+    fusion_beam_table_usage_v1 usage{};
+    // This is an explicit numerical boundary for below-grid pB births; it is
+    // not a physical ash or escape prescription.
+    const fusion_coupled_floor_limits_v1 limits{1.0, 1.0};
+    return fusion_c_coupled_sources_floor_trial(
+        dt_s, &inputs.options, &inputs.fast_options, nullptr, 0, nullptr, 0,
+        inputs.grid.cells(), inputs.grid.edges.data(),
+        inputs.thermal_number.data(), inputs.electron_energy_J_m3,
+        inputs.ion_energy_J_m3, inputs.electron_density_m3,
+        inputs.thermal_charge_squared.data(), inputs.inert_count, nullptr,
+        inputs.coulomb_logs.data(), inputs.old_s.data(), inputs.old_t.data(),
+        inputs.external_birth.data(), inputs.escape.data(),
+        trial.thermal_number.data(), trial.s.data(), trial.t.data(),
+        &trial.result, &diagnostics, &usage, &limits, &floor_ledger);
 }
 
 int call_legacy(const Inputs& inputs, double dt_s, Trial& trial) {
@@ -557,6 +602,76 @@ void test_fast_dt_accounting_and_shared_components() {
                 inputs.old_t == old_t && inputs.external_birth == old_external &&
                 inputs.escape == old_escape,
             "fast DT trial leaves all input populations unchanged");
+}
+
+void test_fast_pb_floor_trial_accounting() {
+    Inputs inputs = make_pb_fast_inputs();
+    const Inputs before = inputs;
+    Trial trial = make_trial(inputs);
+    fusion_birth_floor_ledger_v1 floor_ledger{};
+    require(call_pb_floor(inputs, 1.0e-4, trial, floor_ledger) ==
+                PB11_STATUS_OK,
+            "fast pB floor trial returns OK");
+    require_finite_trial(trial, "fast pB floor trial");
+
+    const fusion_source_ledger_v1& ledger = trial.result.ledger;
+    const double events = ledger.events_m3[FUSION_PB11_3ALPHA];
+    require(events > 0.0, "fast pB trial has a nonzero event amount");
+    require(ledger.fast_consumed_number_m3[FUSION_PROTON] > 0.0 &&
+                ledger.fast_consumed_energy_J_m3[FUSION_PROTON] > 0.0,
+            "fast pB trial records proton consumption");
+    require(ledger.thermal_consumed_number_m3[FUSION_BORON11] > 0.0 &&
+                ledger.thermal_consumed_energy_J_m3[FUSION_BORON11] > 0.0,
+            "fast pB trial records B11 consumption");
+    require(close_scaled(ledger.fast_consumed_number_m3[FUSION_PROTON],
+                         events, 5.0e-9, 1.0e-20),
+            "one fast proton is consumed per pB event");
+    require(close_scaled(ledger.thermal_consumed_number_m3[FUSION_BORON11],
+                         events, 5.0e-9, 1.0e-20),
+            "one B11 target is consumed per pB event");
+    require(close_scaled(ledger.nuclear_born_number_m3[FUSION_HELIUM4],
+                         3.0 * events, 5.0e-9, 1.0e-20),
+            "three alpha products are born per pB event");
+    require(ledger.nuclear_born_energy_J_m3[FUSION_HELIUM4] > 0.0,
+            "fast pB trial records alpha product energy");
+    fusion_nuclear_channel_v1 pb_channel{};
+    require(fusion_c_nuclear_channel(FUSION_PB11_3ALPHA, &pb_channel) ==
+                PB11_STATUS_OK,
+            "pB channel metadata is available");
+    const double product_energy =
+        ledger.nuclear_born_energy_J_m3[FUSION_HELIUM4];
+    const double fuel_energy =
+        ledger.fast_consumed_energy_J_m3[FUSION_PROTON] +
+        ledger.thermal_consumed_energy_J_m3[FUSION_BORON11];
+    require(close_scaled(product_energy,
+                         fuel_energy + events * pb_channel.q_J, 5.0e-7,
+                         1.0e-30),
+            "fast pB product/fuel energy closes the Q budget");
+    require(std::isfinite(trial.result.energy_residual_J_m3),
+            "fast pB coupled energy residual is finite");
+    require(floor_ledger.born_number_m3[FUSION_HELIUM4] >= 0.0 &&
+                floor_ledger.born_energy_J_m3[FUSION_HELIUM4] >= 0.0,
+            "pB below-grid floor ledger is explicit and nonnegative");
+
+    const double old_fast_p = input_number(inputs, FUSION_PROTON);
+    const double new_fast_p = fast_number(trial, inputs.grid.cells(),
+                                          FUSION_PROTON);
+    require(close_scaled(new_fast_p,
+                         old_fast_p - ledger.fast_consumed_number_m3[
+                                          FUSION_PROTON],
+                         5.0e-8, 1.0e-20),
+            "fast pB proton inventory closes");
+    require(close_scaled(trial.thermal_number[FUSION_BORON11],
+                         before.thermal_number[FUSION_BORON11] -
+                             ledger.thermal_consumed_number_m3[
+                                 FUSION_BORON11],
+                         5.0e-8, 1.0e-20),
+            "fast pB B11 inventory closes");
+    require(inputs.thermal_number == before.thermal_number &&
+                inputs.old_s == before.old_s && inputs.old_t == before.old_t &&
+                inputs.external_birth == before.external_birth &&
+                inputs.escape == before.escape,
+            "fast pB trial leaves caller inputs unchanged");
 }
 
 void test_all_fast_disabled_exact_legacy_parity() {
@@ -1233,6 +1348,7 @@ int main() {
         test_explicit_full_source_tables();
         test_diagnosed_fast_interfaces();
         test_fast_dt_accounting_and_shared_components();
+        test_fast_pb_floor_trial_accounting();
         test_all_fast_disabled_exact_legacy_parity();
         test_invalid_fast_options_clear_outputs();
         test_deterministic_retry_and_input_immutability();
