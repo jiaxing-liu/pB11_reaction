@@ -329,6 +329,19 @@ if(PB11_FORTRAN_AVAILABLE)
         "$<INSTALL_INTERFACE:${CMAKE_INSTALL_LIBDIR}/fortran/modules>")
     target_link_libraries(fusion_pb_birth_fortran PUBLIC pb11::pb11)
 
+    add_library(fusion_pb_source_bridge_fortran STATIC
+                fortran/fusion_pb_source_bridge_fortran.f90)
+    add_library(pb11::fusion_pb_source_bridge_fortran ALIAS
+                fusion_pb_source_bridge_fortran)
+    set_target_properties(fusion_pb_source_bridge_fortran PROPERTIES
+        Fortran_MODULE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/fortran-mod"
+        EXPORT_NAME fusion_pb_source_bridge_fortran)
+    target_include_directories(fusion_pb_source_bridge_fortran INTERFACE
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/fortran-mod>"
+        "$<INSTALL_INTERFACE:${CMAKE_INSTALL_LIBDIR}/fortran/modules>")
+    target_link_libraries(fusion_pb_source_bridge_fortran PUBLIC
+        pb11::pb11 fusion_pb_birth_fortran)
+
     add_library(fusion_fsci_fortran STATIC fortran/fusion_fsci_fortran.f90)
     add_library(pb11::fusion_fsci_fortran ALIAS fusion_fsci_fortran)
     set_target_properties(fusion_fsci_fortran PROPERTIES
@@ -770,6 +783,10 @@ if(BUILD_TESTING)
     target_link_libraries(test_fusion_pb_source_bridge PRIVATE pb11::pb11)
     add_test(NAME fusion_pb_source_bridge_tests COMMAND test_fusion_pb_source_bridge)
 
+    add_executable(test_fusion_pb_source_energy tests/test_fusion_pb_source_energy.cpp)
+    target_link_libraries(test_fusion_pb_source_energy PRIVATE pb11::pb11)
+    add_test(NAME fusion_pb_source_energy_tests COMMAND test_fusion_pb_source_energy)
+
     add_executable(test_fusion_pb_population tests/test_fusion_pb_population.cpp)
     target_link_libraries(test_fusion_pb_population PRIVATE pb11::pb11)
     add_test(NAME fusion_pb_population_tests COMMAND test_fusion_pb_population)
@@ -1118,6 +1135,16 @@ if(BUILD_TESTING)
         target_link_libraries(test_fusion_pb_birth_fortran PRIVATE pb11::fusion_pb_birth_fortran)
         add_test(NAME fusion_pb_birth_fortran_binding_tests COMMAND test_fusion_pb_birth_fortran)
 
+        add_executable(test_fusion_pb_source_bridge_fortran
+                       tests/test_fusion_pb_source_bridge_fortran.f90)
+        set_target_properties(test_fusion_pb_source_bridge_fortran PROPERTIES
+            LINKER_LANGUAGE Fortran
+            Fortran_MODULE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/test-fortran-mod")
+        target_link_libraries(test_fusion_pb_source_bridge_fortran PRIVATE
+            pb11::fusion_pb_source_bridge_fortran)
+        add_test(NAME fusion_pb_source_bridge_fortran_binding_tests
+                 COMMAND test_fusion_pb_source_bridge_fortran)
+
         add_executable(test_fusion_fsci_fortran tests/test_fusion_fsci_fortran.f90)
         set_target_properties(test_fusion_fsci_fortran PROPERTIES
             LINKER_LANGUAGE Fortran
@@ -1236,7 +1263,7 @@ if(PB11_FORTRAN_AVAILABLE)
     install(
         TARGETS pb11_fortran fusion_fortran fusion_energy_work_fortran fusion_kinetics_fortran fusion_radial_transport_fortran
                 fusion_two_component_fortran fusion_handoff_fortran fusion_birth_floor_fortran fusion_thermal_burn_fortran fusion_nuclear_data_fortran fusion_source_state_fortran fusion_source_volume_fortran fusion_source_state_numerical_fortran fusion_kinetic_geometry_fortran fusion_fast_moments_fortran
-                fusion_beam_fortran fusion_rate_model_fortran fusion_target_burn_fortran fusion_target_network_fortran fusion_fsci_fortran fusion_pb_birth_fortran fusion_pb_population_fortran fusion_reaction_event_fortran
+                fusion_beam_fortran fusion_rate_model_fortran fusion_target_burn_fortran fusion_target_network_fortran fusion_fsci_fortran fusion_pb_birth_fortran fusion_pb_population_fortran fusion_pb_source_bridge_fortran fusion_reaction_event_fortran
                 fusion_products_fortran fusion_thermal_birth_fortran fusion_thermal_birth_budget_fortran fusion_beam_birth_fortran fusion_birth_table_fortran fusion_birth_table_budget_fortran fusion_beam_birth_table_fortran fusion_coupled_thermal_fortran fusion_coupled_fast_fortran fusion_coupled_sources_fortran fusion_coupled_sources_floor_fortran fusion_coupled_sources_budget_fortran
                 fusion_laboratory_fortran fusion_spectrum_fortran
         EXPORT pb11Targets

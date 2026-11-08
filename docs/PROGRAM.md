@@ -27,3 +27,11 @@ Reaction-conditioned fuel-energy removal retains CM/relative correlation;
 unresolved nuclear-data windows are exposed. See BEAM_AND_THERMAL_MOMENTS.md.
 The domain policy, product spectra and reaction/kinetic/host closure remain
 required before declaring the full model complete.
+
+M3 source-composition increment: `fusion_c_pb_source_energy_grid` now retains
+an explicit caller-owned distribution of reacting relative energies and each
+node's available CM energy while composing the p-B11 three-alpha source. The
+reaction-measure weight, population fractions, per-node source, and weighted
+number/energy ledgers are all explicit. This avoids replacing a distributed
+source by a mean-energy source; laboratory boosts, angular correlations,
+evolving burn/collision/handoff state, and BALDUR acceptance remain open.
