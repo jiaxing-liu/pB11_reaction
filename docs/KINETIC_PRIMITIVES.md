@@ -162,3 +162,19 @@ retry, and invalid-event clearing. It validates the deterministic laboratory
 source-to-bookkeeping seam; it does not supply event probabilities, angular
 sampling, evolving burn/collision state, physical ash transfer, or BALDUR
 acceptance.
+
+## pB laboratory source-state handoff smoke
+
+`fusion_pb_lab_source_state` closes the next bookkeeping seam without assigning
+the caller's event weights a nuclear probability or Q ledger. It maps the
+laboratory bridge's cell births through `fusion_c_energy_fp_trial`, then stages
+the returned mapped birth number/energy as `external_born_*` in
+`fusion_c_source_state`. The explicit below/above-grid spill remains outside
+that external injection and is never relabeled escape, ash, or first-cell
+thermalization.
+
+The focused test verifies exact accepted-state publication, the external birth
+and bath-heat ledgers, one epoch/time advance, and that the laboratory bridge
+does not invent `events_m3` or `nuclear_born_*`. This is an external-injection
+bookkeeping contract only; reaction probability, fuel depletion, nuclear Q,
+physical ash transfer, and BALDUR acceptance remain caller responsibilities.
