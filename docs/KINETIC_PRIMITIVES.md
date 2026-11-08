@@ -146,3 +146,19 @@ FP particle and bath-energy ledgers close, repeated trials are byte-identical,
 and an invalid bath clears outputs. This validates source-spectrum to
 slowing/thermalization bookkeeping only. It does not define a physical ash
 transfer, an angular/laboratory model, an evolving bath, or BALDUR acceptance.
+
+## pB laboratory-event coupling smoke
+
+The focused `fusion_pb_lab_source_fp` test repeats the same bookkeeping seam
+with `fusion_c_pb_lab_source_grid`. The event bridge receives caller-owned
+reactant momenta, product direction, sequential pB parameters and reaction
+weights; the FP trial receives only the mapped laboratory cell births. The
+below/above-center-hull event spill remains in the laboratory source ledger and
+is not silently thermalized or inserted into the first cell.
+
+The test checks event-vs-grid number/energy closure, mapped birth number and
+energy in the FP ledger, particle and bath-energy closure, byte-identical
+retry, and invalid-event clearing. It validates the deterministic laboratory
+source-to-bookkeeping seam; it does not supply event probabilities, angular
+sampling, evolving burn/collision state, physical ash transfer, or BALDUR
+acceptance.
