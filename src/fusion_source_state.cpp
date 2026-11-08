@@ -370,6 +370,21 @@ extern "C" int fusion_c_source_state_commit(fusion_source_state_v1* p,uint64_t t
 extern "C" int fusion_c_source_state_commit_many(int count,
  fusion_source_state_v1* const* states,const uint64_t* tickets){
  if(count<1||count>1000000||!states||!tickets)return BAD;
+ // BALDUR's controller rejects zone counts above 300 before it creates a
+ // context.  Keep that publication path allocation-free: after prepare,
+ // duplicate/ticket/epoch validation and noexcept swaps cannot throw.  The
+ // larger public API range retains the historical vector-backed validation.
+ if(count<=300){
+  for(int i=0;i<count;++i){
+   const auto* p=states[i];
+   if(!p||!p->pending||!p->staged||tickets[i]!=p->counter)return BAD;
+   for(int j=0;j<i;++j)if(states[j]==p)return BAD;
+   if(i&&(p->time!=states[0]->time||p->trial_time!=states[0]->trial_time||
+          p->epoch!=states[0]->epoch))return BAD;
+  }
+  for(int i=0;i<count;++i)publish(states[i]);
+  return OK;
+ }
  try {
   std::vector<fusion_source_state_v1*> distinct(states,states+count);
   std::sort(distinct.begin(),distinct.end(),std::less<fusion_source_state_v1*>{});
