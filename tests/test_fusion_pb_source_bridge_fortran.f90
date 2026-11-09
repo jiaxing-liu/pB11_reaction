@@ -49,6 +49,22 @@ program test_fusion_pb_source_bridge_fortran
        out%alpha0_peak_fraction <= 1.0_c_double, &
        'Fortran weighted fraction is finite')
 
+  call fusion_pb_source_energy_grid_policy(1_c_int, 0_c_int, 2_c_int, nodes, &
+       0.09184_c_double * mev, 0.051_c_double, 1.0_c_double, 0.20_c_double, &
+       13_c_int, 0_c_int, 0.001_c_double * mev, 0.76_c_double, 0.43_c_double, &
+       8_c_int, 8_c_int, cells, edges, birth, FUSION_PB_UNRESOLVED_REPORT_ONLY, &
+       0.0_c_double, out, status)
+  call check(status == PB11_STATUS_OK .and. &
+       out%narrow_remainder_fraction + out%other_remainder_fraction > 0.0_c_double, &
+       'Fortran report-only unresolved policy is visible')
+  call fusion_pb_source_energy_grid_policy(1_c_int, 0_c_int, 2_c_int, nodes, &
+       0.09184_c_double * mev, 0.051_c_double, 1.0_c_double, 0.20_c_double, &
+       13_c_int, 0_c_int, 0.001_c_double * mev, 0.76_c_double, 0.43_c_double, &
+       8_c_int, 8_c_int, cells, edges, birth, FUSION_PB_UNRESOLVED_REJECT, &
+       0.0_c_double, out, status)
+  call check(status == PB11_STATUS_OUT_OF_RANGE .and. all(birth == 0.0_c_double) .and. &
+       out%reaction_weight == 0.0_c_double, 'Fortran reject policy clears unresolved source')
+
   bad = nodes(1)
   bad%available_energy_J = ieee_value(0.0_c_double, ieee_quiet_nan)
   bad_nodes(1) = bad

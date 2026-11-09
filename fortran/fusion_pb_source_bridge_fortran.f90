@@ -17,7 +17,10 @@ module fusion_pb_source_bridge_fortran
   public :: PB11_STATUS_NUMERICAL_FAILURE
   public :: PB11_STATUS_EXCEPTION
   public :: PB11_STATUS_UNKNOWN_METHOD
+  integer(c_int), parameter, public :: FUSION_PB_UNRESOLVED_REPORT_ONLY = 0_c_int
+  integer(c_int), parameter, public :: FUSION_PB_UNRESOLVED_REJECT = 1_c_int
   public :: fusion_pb_source_energy_grid
+  public :: fusion_pb_source_energy_grid_policy
 
   type, bind(C), public :: fusion_pb_source_energy_node_v1
      real(c_double) :: relative_energy_J
@@ -53,6 +56,25 @@ module fusion_pb_source_bridge_fortran
        type(c_ptr), value :: edges, birth, out
        integer(c_int) :: status
      end function c_fusion_pb_source_energy_grid
+     function c_fusion_pb_source_energy_grid_policy(continuation, pb_low, node_count, &
+          nodes, q_J, narrow_peak, continuum_scale, low_alpha1_fraction, &
+          broad_mode, fsci_policy, cutoff_J, k, phase, nq, ncos, cells, &
+          edges, birth, unresolved_policy, unresolved_tolerance, out) bind(C, &
+          name="fusion_c_pb_source_energy_grid_policy") result(status)
+       import :: c_double, c_int, c_ptr
+       integer(c_int), value :: continuation, pb_low, node_count
+       type(c_ptr), value :: nodes
+       real(c_double), value :: q_J, narrow_peak, continuum_scale
+       real(c_double), value :: low_alpha1_fraction
+       integer(c_int), value :: broad_mode, fsci_policy
+       real(c_double), value :: cutoff_J, k, phase
+       integer(c_int), value :: nq, ncos, cells
+       type(c_ptr), value :: edges, birth
+       integer(c_int), value :: unresolved_policy
+       real(c_double), value :: unresolved_tolerance
+       type(c_ptr), value :: out
+       integer(c_int) :: status
+     end function c_fusion_pb_source_energy_grid_policy
   end interface
 
 contains
@@ -129,5 +151,41 @@ contains
        call clear_energy(out)
     end if
   end subroutine fusion_pb_source_energy_grid
+
+  subroutine fusion_pb_source_energy_grid_policy(continuation, pb_low, node_count, &
+       nodes, q_J, narrow_peak, continuum_scale, low_alpha1_fraction, &
+       broad_mode, fsci_policy, cutoff_J, k, phase, nq, ncos, cells, &
+       edges_J, birth, unresolved_policy, unresolved_tolerance, out, status)
+    integer(c_int), intent(in) :: continuation, pb_low, node_count
+    type(fusion_pb_source_energy_node_v1), intent(in), target, contiguous :: nodes(:)
+    real(c_double), intent(in) :: q_J, narrow_peak, continuum_scale, low_alpha1_fraction
+    integer(c_int), intent(in) :: broad_mode, fsci_policy
+    real(c_double), intent(in) :: cutoff_J, k, phase
+    integer(c_int), intent(in) :: nq, ncos, cells, unresolved_policy
+    real(c_double), intent(in) :: unresolved_tolerance
+    real(c_double), intent(in), target, contiguous :: edges_J(:)
+    real(c_double), intent(out), target, contiguous :: birth(:)
+    type(fusion_pb_source_energy_v1), intent(out), target :: out
+    integer(c_int), intent(out) :: status
+    type(c_ptr) :: nodes_ptr, edges_ptr, birth_ptr, out_ptr
+
+    call clear_energy(out)
+    birth = 0.0_c_double
+    status = PB11_STATUS_INVALID_ARGUMENT
+    if (node_count < 1_c_int .or. cells < 1_c_int) return
+    if (size(nodes, kind=c_int) /= node_count) return
+    if (size(edges_J, kind=c_int) /= cells + 1_c_int) return
+    if (size(birth, kind=c_int) /= cells) return
+    nodes_ptr = c_loc(nodes(1)); edges_ptr = c_loc(edges_J(1))
+    birth_ptr = c_loc(birth(1)); out_ptr = c_loc(out)
+    status = c_fusion_pb_source_energy_grid_policy(continuation, pb_low, node_count, &
+         nodes_ptr, q_J, narrow_peak, continuum_scale, low_alpha1_fraction, &
+         broad_mode, fsci_policy, cutoff_J, k, phase, nq, ncos, cells, &
+         edges_ptr, birth_ptr, unresolved_policy, unresolved_tolerance, out_ptr)
+    if (status /= PB11_STATUS_OK) then
+       birth = 0.0_c_double
+       call clear_energy(out)
+    end if
+  end subroutine fusion_pb_source_energy_grid_policy
 
 end module fusion_pb_source_bridge_fortran
