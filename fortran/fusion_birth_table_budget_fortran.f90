@@ -18,7 +18,8 @@ module fusion_birth_table_budget_fortran
   public :: fusion_birth_table_unpack,fusion_birth_table_content_digest
   public :: fusion_birth_table_matches_request,fusion_birth_table_kernel_identity
   public :: PB11_STATUS_OK,PB11_STATUS_INVALID_ARGUMENT,PB11_STATUS_OUT_OF_RANGE
-  public :: pb_birth_table_create_budget,pb_birth_table_budget_info
+  public :: pb_birth_table_create_budget,pb_birth_table_create_budget_parallel
+  public :: pb_birth_table_budget_info
   public :: pb_birth_table_budget_matches_request,pb_birth_table_budget_knot_report
   type,bind(C),public :: fusion_birth_table_budget_info_v1
     type(fusion_birth_table_info_v1) :: base
@@ -35,6 +36,17 @@ module fusion_birth_table_budget_fortran
       type(c_ptr),value :: source,policy,control
       integer(c_int),value :: cells
       type(c_ptr),value :: edges,out
+      integer(c_int) :: status
+    end function
+    function c_create_parallel(lo,hi,source,policy,control,cells,edges,max_workers,out) &
+         bind(C,name="fusion_c_pb_birth_table_create_budget_parallel") result(status)
+      import :: c_double,c_int,c_ptr
+      real(c_double),value :: lo,hi
+      type(c_ptr),value :: source,policy,control
+      integer(c_int),value :: cells
+      type(c_ptr),value :: edges
+      integer(c_int),value :: max_workers
+      type(c_ptr),value :: out
       integer(c_int) :: status
     end function
     function c_info(table,out) bind(C,name="fusion_c_pb_birth_table_budget_info") result(status)
@@ -127,6 +139,28 @@ contains
     if(count<2_c_size_t.or.count>100001_c_size_t)return
     status=c_create(lo,hi,c_loc(source),c_loc(policy),c_loc(control),int(count-1,c_int), &
          c_loc(edges_J(1)),c_loc(candidate))
+    if(status==PB11_STATUS_OK)table=candidate
+  end subroutine
+  subroutine pb_birth_table_create_budget_parallel(lo,hi,source,policy,control,edges_J,max_workers,table,status)
+    real(c_double),intent(in)::lo,hi
+    type(fusion_thermal_birth_options_v1),intent(in),target::source
+    type(fusion_thermal_birth_budget_policy_v1),intent(in),target::policy
+    type(fusion_birth_table_control_v1),intent(in),target::control
+    real(c_double),intent(in),target,contiguous::edges_J(:)
+    integer(c_int),intent(in)::max_workers
+    type(c_ptr),intent(out),target::table
+    integer(c_int),intent(out)::status
+    type(c_ptr),target::candidate
+    integer(c_size_t)::count
+    table=c_null_ptr;candidate=c_null_ptr;status=PB11_STATUS_INVALID_ARGUMENT
+    if(max_workers<1_c_int.or.max_workers>32_c_int)then
+      status=PB11_STATUS_OUT_OF_RANGE
+      return
+    endif
+    count=size(edges_J,kind=c_size_t)
+    if(count<2_c_size_t.or.count>100001_c_size_t)return
+    status=c_create_parallel(lo,hi,c_loc(source),c_loc(policy),c_loc(control),int(count-1,c_int), &
+         c_loc(edges_J(1)),max_workers,c_loc(candidate))
     if(status==PB11_STATUS_OK)table=candidate
   end subroutine
   subroutine pb_birth_table_budget_info(table,info,status)

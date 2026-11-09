@@ -10,6 +10,7 @@ program test_fusion_birth_table_fortran
        PB11_STATUS_NUMERICAL_FAILURE, &
        fusion_birth_table_control_v1, fusion_birth_table_info_v1, &
        fusion_birth_coefficients_v1, fusion_birth_table_create, &
+       fusion_birth_table_create_parallel, &
        fusion_birth_table_destroy, fusion_birth_table_info, &
        fusion_birth_table_evaluate
   implicit none
@@ -245,6 +246,7 @@ contains
     type(fusion_birth_table_info_v1), target :: info
     type(fusion_birth_coefficients_v1), target :: coefficients
     type(c_ptr) :: table
+    type(c_ptr) :: parallel_table
     type(c_ptr) :: rejected_table
     type(fusion_thermal_birth_options_v1), target :: narrow_source
     real(c_double) :: event_rate, alpha_number, neutron_number
@@ -254,6 +256,7 @@ contains
     call make_control(control)
     call make_edges(edges)
     table = c_null_ptr
+    parallel_table = c_null_ptr
 
     ! A 100 keV source window truncates the DT reacting-energy tail at these
     ! temperatures.  The direct discrepancy gate must reject that source;
@@ -274,6 +277,17 @@ contains
     call check(status == PB11_STATUS_OK .and. c_associated(table), &
          'DT narrow-range table construction succeeds')
     if (.not. c_associated(table)) return
+
+    call fusion_birth_table_create_parallel(FUSION_DT_ALPHAN, lower_kT_j, upper_kT_j, &
+         source, control, edges, 2_c_int, parallel_table, status)
+    call check(status == PB11_STATUS_OK .and. c_associated(parallel_table), &
+         'bounded parallel DT table construction succeeds')
+    call fusion_birth_table_destroy(parallel_table)
+    parallel_table = c_null_ptr
+    call fusion_birth_table_create_parallel(FUSION_DT_ALPHAN, lower_kT_j, upper_kT_j, &
+         source, control, edges, 0_c_int, parallel_table, status)
+    call check(status == PB11_STATUS_OUT_OF_RANGE .and. .not. c_associated(parallel_table), &
+         'invalid parallel worker count clears full-table output')
 
     call fill_info(info, -1.0_c_double)
     call fusion_birth_table_info(table, info, status)

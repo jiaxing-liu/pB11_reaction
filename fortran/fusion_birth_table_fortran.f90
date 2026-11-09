@@ -99,6 +99,7 @@ module fusion_birth_table_fortran
   end type fusion_birth_coefficients_v1
 
   public :: fusion_birth_table_create
+  public :: fusion_birth_table_create_parallel
   public :: fusion_birth_table_destroy
   public :: fusion_birth_table_info
   public :: fusion_birth_table_evaluate
@@ -127,6 +128,22 @@ module fusion_birth_table_fortran
        type(c_ptr), value :: out
        integer(c_int) :: status
      end function c_fusion_birth_table_create
+
+     function c_fusion_birth_table_create_parallel(channel, lower_kT_J, upper_kT_J, &
+          source, control, cells, edges, max_workers, out) bind(C, &
+          name="fusion_c_birth_table_create_parallel") result(status)
+       import :: c_double, c_int, c_ptr
+       integer(c_int), value :: channel
+       real(c_double), value :: lower_kT_J
+       real(c_double), value :: upper_kT_J
+       type(c_ptr), value :: source
+       type(c_ptr), value :: control
+       integer(c_int), value :: cells
+       type(c_ptr), value :: edges
+       integer(c_int), value :: max_workers
+       type(c_ptr), value :: out
+       integer(c_int) :: status
+     end function c_fusion_birth_table_create_parallel
 
      subroutine c_fusion_birth_table_destroy(table) bind(C, &
           name="fusion_c_birth_table_destroy")
@@ -299,6 +316,35 @@ contains
     end if
     table = created
   end subroutine fusion_birth_table_create
+
+  subroutine fusion_birth_table_create_parallel(channel, lower_kT_J, upper_kT_J, &
+       source, control, edges_J, max_workers, table, status)
+    integer(c_int), intent(in) :: channel
+    real(c_double), intent(in) :: lower_kT_J, upper_kT_J
+    type(fusion_thermal_birth_options_v1), intent(in), target :: source
+    type(fusion_birth_table_control_v1), intent(in), target :: control
+    real(c_double), intent(in), target, contiguous :: edges_J(:)
+    integer(c_int), intent(in) :: max_workers
+    type(c_ptr), intent(out), target :: table
+    integer(c_int), intent(out) :: status
+    integer(c_size_t) :: edge_count
+    integer(c_int) :: cells
+    type(c_ptr), target :: created
+
+    table = c_null_ptr
+    created = c_null_ptr
+    status = PB11_STATUS_INVALID_ARGUMENT
+    if (max_workers < 1_c_int .or. max_workers > 32_c_int) then
+       status = PB11_STATUS_OUT_OF_RANGE
+       return
+    end if
+    edge_count = size(edges_J, kind=c_size_t)
+    if (edge_count < 2_c_size_t .or. edge_count > 100001_c_size_t) return
+    cells = int(edge_count - 1_c_size_t, c_int)
+    status = c_fusion_birth_table_create_parallel(channel, lower_kT_J, upper_kT_J, &
+         c_loc(source), c_loc(control), cells, c_loc(edges_J(1)), max_workers, c_loc(created))
+    if (status == PB11_STATUS_OK) table = created
+  end subroutine fusion_birth_table_create_parallel
 
   subroutine fusion_birth_table_destroy(table)
     type(c_ptr), intent(inout) :: table

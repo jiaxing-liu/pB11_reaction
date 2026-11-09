@@ -11,7 +11,7 @@ program test_fusion_birth_table_budget_fortran
   type(fusion_birth_table_info_v1)::base
   type(fusion_birth_coefficients_v1)::coeff,copycoeff
   type(fusion_thermal_birth_budget_report_v1)::report
-  type(c_ptr)::table,copy,bad
+  type(c_ptr)::table,parallel,copy,bad
   real(c_double)::edges(n+1),empty(0),birth(n,7),copied(n,7),lo,hi,T
   integer(c_int8_t),allocatable::bytes(:)
   integer(c_int8_t)::digest(32),copydigest(32)
@@ -19,7 +19,7 @@ program test_fusion_birth_table_budget_fortran
   integer(c_int)::status
   integer::i,failures
   logical::matches
-  failures=0;table=c_null_ptr;copy=c_null_ptr
+  failures=0;table=c_null_ptr;parallel=c_null_ptr;copy=c_null_ptr
   call check(c_sizeof(info)==c_sizeof(base)+c_sizeof(policy)+6*c_sizeof(0._c_double),'nested budget info size')
   call check(c_sizeof(info)==328_c_size_t,'expected C info layout')
   source=fusion_thermal_birth_options_v1(2*MeV,40._c_double,.09184_c_double*MeV,.001_c_double*MeV, &
@@ -38,6 +38,18 @@ program test_fusion_birth_table_budget_fortran
     write(*,*)'create failed status ',status
     error stop 1
   endif
+  call pb_birth_table_create_budget_parallel(lo,hi,source,policy,control,edges,2_c_int,parallel,status)
+  call check(status==0.and.c_associated(parallel),'create parallel explicit budget table')
+  if(c_associated(parallel))then
+    call fusion_birth_table_content_digest(parallel,copydigest,length,status)
+    call check(status==0,'parallel digest')
+    call fusion_birth_table_content_digest(table,digest,length,status)
+    call check(status==0.and.all(copydigest==digest),'parallel table preserves serial identity')
+    call fusion_birth_table_destroy(parallel)
+  endif
+  bad=c_null_ptr
+  call pb_birth_table_create_budget_parallel(lo,hi,source,policy,control,edges,0_c_int,bad,status)
+  call check(status/=0.and..not.c_associated(bad),'invalid parallel worker count clears output')
   call pb_birth_table_budget_info(table,info,status)
   call check(status==0.and.info%base%cells==n.and.info%base%channel==0,'nested base fields')
   call check(info%policy%version==1.and.info%policy%coarse_nq==4,'nested policy fields')
