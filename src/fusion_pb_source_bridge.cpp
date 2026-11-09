@@ -6,6 +6,85 @@
 
 namespace {
 bool finite_value(double x) { return std::isfinite(x); }
+
+int validate_unresolved_policy(int policy, double tolerance) {
+    if (policy != FUSION_PB_UNRESOLVED_REPORT_ONLY &&
+        policy != FUSION_PB_UNRESOLVED_REJECT)
+        return PB11_STATUS_INVALID_ARGUMENT;
+    if (!finite_value(tolerance) || tolerance < 0.0 || tolerance > 1.0)
+        return PB11_STATUS_OUT_OF_RANGE;
+    return PB11_STATUS_OK;
+}
+
+template <typename Output>
+int reject_unresolved(int policy, double tolerance, int cells, double *birth,
+                      Output *out, double unresolved) {
+    const int policy_status = validate_unresolved_policy(policy, tolerance);
+    if (policy_status != PB11_STATUS_OK) {
+        if (out) *out = {};
+        if (cells > 0 && birth) std::fill(birth, birth + cells, 0.0);
+        return policy_status;
+    }
+    if (policy == FUSION_PB_UNRESOLVED_REJECT && unresolved > tolerance) {
+        *out = {};
+        if (cells > 0 && birth) std::fill(birth, birth + cells, 0.0);
+        return PB11_STATUS_OUT_OF_RANGE;
+    }
+    return PB11_STATUS_OK;
+}
+}
+
+extern "C" int fusion_c_pb_source_composition_grid_policy(
+    int continuation, int pb_low, int node_count,
+    const fusion_pb_source_node_v1 *nodes,
+    double narrow_peak, double continuum_scale, double low_alpha1_fraction,
+    double available_energy_J, double q_J,
+    int broad_mode, int fsci_policy, double cutoff_J, double k, double phase,
+    int nq, int ncos, int cells, const double *edges_J, double *birth,
+    int unresolved_policy, double unresolved_tolerance,
+    fusion_pb_source_bridge_v1 *out) {
+    const int policy_status = validate_unresolved_policy(unresolved_policy,
+                                                         unresolved_tolerance);
+    if (policy_status != PB11_STATUS_OK) {
+        if (out) *out = {};
+        if (cells > 0 && birth) std::fill(birth, birth + cells, 0.0);
+        return policy_status;
+    }
+    const int status = fusion_c_pb_source_composition_grid(
+        continuation, pb_low, node_count, nodes, narrow_peak, continuum_scale,
+        low_alpha1_fraction, available_energy_J, q_J, broad_mode, fsci_policy,
+        cutoff_J, k, phase, nq, ncos, cells, edges_J, birth, out);
+    if (status != PB11_STATUS_OK) return status;
+    return reject_unresolved(unresolved_policy, unresolved_tolerance, cells,
+                             birth, out,
+                             out->narrow_remainder_fraction +
+                                 out->other_remainder_fraction);
+}
+
+extern "C" int fusion_c_pb_source_energy_grid_policy(
+    int continuation, int pb_low, int node_count,
+    const fusion_pb_source_energy_node_v1 *nodes, double q_J,
+    double narrow_peak, double continuum_scale, double low_alpha1_fraction,
+    int broad_mode, int fsci_policy, double cutoff_J, double k, double phase,
+    int nq, int ncos, int cells, const double *edges_J, double *birth,
+    int unresolved_policy, double unresolved_tolerance,
+    fusion_pb_source_energy_v1 *out) {
+    const int policy_status = validate_unresolved_policy(unresolved_policy,
+                                                         unresolved_tolerance);
+    if (policy_status != PB11_STATUS_OK) {
+        if (out) *out = {};
+        if (cells > 0 && birth) std::fill(birth, birth + cells, 0.0);
+        return policy_status;
+    }
+    const int status = fusion_c_pb_source_energy_grid(
+        continuation, pb_low, node_count, nodes, q_J, narrow_peak,
+        continuum_scale, low_alpha1_fraction, broad_mode, fsci_policy,
+        cutoff_J, k, phase, nq, ncos, cells, edges_J, birth, out);
+    if (status != PB11_STATUS_OK) return status;
+    return reject_unresolved(unresolved_policy, unresolved_tolerance, cells,
+                             birth, out,
+                             out->narrow_remainder_fraction +
+                                 out->other_remainder_fraction);
 }
 
 extern "C" int fusion_c_pb_source_composition_grid(

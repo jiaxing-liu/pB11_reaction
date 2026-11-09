@@ -38,6 +38,36 @@ typedef struct fusion_pb_source_energy_v1 {
     int node_count;
 } fusion_pb_source_energy_v1;
 
+/* Explicit policy for the two population remainders.  REPORT_ONLY preserves
+ * the existing diagnostic behavior; REJECT makes an incomplete composition a
+ * hard source-domain failure when unresolved_fraction exceeds the caller's
+ * tolerance.  No default tolerance is hidden in the library. */
+enum fusion_pb_unresolved_policy_v1 {
+    FUSION_PB_UNRESOLVED_REPORT_ONLY = 0,
+    FUSION_PB_UNRESOLVED_REJECT = 1
+};
+
+/* Versioned policy wrappers.  The legacy functions above remain REPORT_ONLY
+ * for ABI compatibility.  Outputs clear on policy rejection. */
+int fusion_c_pb_source_composition_grid_policy(
+    int continuation, int pb_low, int node_count,
+    const fusion_pb_source_node_v1 *nodes,
+    double narrow_peak, double continuum_scale, double low_alpha1_fraction,
+    double available_energy_J, double q_J,
+    int broad_mode, int fsci_policy, double cutoff_J, double k, double phase,
+    int nq, int ncos, int cells, const double *edges_J, double *birth,
+    int unresolved_policy, double unresolved_tolerance,
+    fusion_pb_source_bridge_v1 *out);
+
+int fusion_c_pb_source_energy_grid_policy(
+    int continuation, int pb_low, int node_count,
+    const fusion_pb_source_energy_node_v1 *nodes, double q_J,
+    double narrow_peak, double continuum_scale, double low_alpha1_fraction,
+    int broad_mode, int fsci_policy, double cutoff_J, double k, double phase,
+    int nq, int ncos, int cells, const double *edges_J, double *birth,
+    int unresolved_policy, double unresolved_tolerance,
+    fusion_pb_source_energy_v1 *out);
+
 /* Compose a CM three-alpha source from caller-owned entry-energy nodes.
  * Each node is evaluated with fusion_c_pb_population; its total cross section
  * times quadrature_weight supplies the reaction measure used for fractions.

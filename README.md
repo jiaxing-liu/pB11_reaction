@@ -17,6 +17,7 @@ The public API uses `double` precision. Implemented modules include:
 - [Conservative thermal birth tables](docs/THERMAL_BIRTH_TABLE.md), with sampled direct-integral error gates and an explicit table-backed coupled trial.
 - [Local coupled thermal burn and evolving fast-particle feedback](docs/COUPLED_THERMAL.md), including separate inert-ion heat and trial/accept ownership requirements.
 - [Distribution-integrated thermal laboratory births](docs/THERMAL_BIRTH.md), with explicit common-temperature/isotropic closure, finite tails, pB remainder proxies and Fortran bindings.
+- pB source-composition bridges expose explicit report-only or reject policies for unresolved population remainders; they never silently map those remainders to alpha1.
 
 - [Thermal network, cross sections and particle/nuclear ledgers](docs/THERMAL_NETWORK.md).
 - [Classical Coulomb coefficients and conservative energy kinetics](docs/KINETIC_PRIMITIVES.md).

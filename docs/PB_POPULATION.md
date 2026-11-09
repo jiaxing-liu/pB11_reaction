@@ -128,3 +128,14 @@ energies and center-of-mass motion; replacing it by a source evaluated at its
 mean E is not generally valid. Laboratory boosts/angular correlations,
 self-consistent burn/collision/handoff state, host atomic acceptance/I007 and
 EXL four-fuel0.6nG full-window validation remain incomplete.
+
+## Explicit unresolved-composition policy
+
+The source bridge keeps the two population remainders visible in its result. New
+versioned policy wrappers accept either `FUSION_PB_UNRESOLVED_REPORT_ONLY` or
+`FUSION_PB_UNRESOLVED_REJECT` plus a caller-supplied fraction tolerance. The
+report-only mode preserves the existing bridge behavior. Reject mode clears the
+birth/result buffers and returns `PB11_STATUS_OUT_OF_RANGE` when
+`narrow_remainder_fraction + other_remainder_fraction` exceeds that tolerance.
+No remainder is mapped implicitly to alpha1, ash, or heat, and the legacy bridge
+entry points remain report-only for compatibility.
