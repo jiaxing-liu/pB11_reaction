@@ -114,7 +114,10 @@ extern "C" int fusion_c_pb_lab_source_grid_v2(
     if (cells > 0 && birth) std::fill(birth, birth + cells, 0.0);
     if (!out || !contracts)
         return PB11_STATUS_NULL_OUTPUT;
-    if (node_count < 1 || !nodes)
+    if (!nodes || !edges_J || !birth)
+        return PB11_STATUS_NULL_OUTPUT;
+    if (node_count < 1 || cells < 1 ||
+        node_count > std::numeric_limits<int>::max() / 3)
         return PB11_STATUS_INVALID_ARGUMENT;
 
     long double probability_sum = 0.0L;
@@ -160,13 +163,53 @@ extern "C" int fusion_c_pb_lab_source_grid_v2(
         convention, node_count, nodes, cells, edges_J, birth, &source);
     if (status) return status;
 
+    const double source_values[] = {
+        source.expected_product_lab_energy_J,
+        source.output_product_lab_energy_J,
+        source.energy_residual_J,
+        source.reaction_weight,
+        source.source.input_number_m3_s,
+        source.source.input_energy_W_m3,
+        source.source.mapped_number_m3_s,
+        source.source.mapped_energy_W_m3,
+        source.source.below_number_m3_s,
+        source.source.below_energy_W_m3,
+        source.source.above_number_m3_s,
+        source.source.above_energy_W_m3,
+        source.source.number_residual_m3_s,
+        source.source.energy_residual_W_m3};
+    for (double value : source_values) {
+        if (!finite_value(value)) {
+            std::fill(birth, birth + cells, 0.0);
+            *out = {};
+            return PB11_STATUS_NUMERICAL_FAILURE;
+        }
+    }
+
+    const double events_out = static_cast<double>(events);
+    const double proton_out = static_cast<double>(proton_debit);
+    const double boron_out = static_cast<double>(boron_debit);
+    const double alpha_number_out = static_cast<double>(alpha_number);
+    const double alpha_energy_out = static_cast<double>(alpha_energy);
+    const double q_energy_out = static_cast<double>(q_energy);
+    const double aggregate_values[] = {events_out, proton_out, boron_out,
+                                       alpha_number_out, alpha_energy_out,
+                                       q_energy_out};
+    for (double value : aggregate_values) {
+        if (!finite_value(value)) {
+            std::fill(birth, birth + cells, 0.0);
+            *out = {};
+            return PB11_STATUS_NUMERICAL_FAILURE;
+        }
+    }
+
     out->source = source;
-    out->events_m3_s = static_cast<double>(events);
-    out->proton_debit_m3_s = static_cast<double>(proton_debit);
-    out->boron_debit_m3_s = static_cast<double>(boron_debit);
-    out->alpha_born_number_m3_s = static_cast<double>(alpha_number);
-    out->alpha_born_energy_J_m3_s = static_cast<double>(alpha_energy);
-    out->q_energy_J_m3_s = static_cast<double>(q_energy);
+    out->events_m3_s = events_out;
+    out->proton_debit_m3_s = proton_out;
+    out->boron_debit_m3_s = boron_out;
+    out->alpha_born_number_m3_s = alpha_number_out;
+    out->alpha_born_energy_J_m3_s = alpha_energy_out;
+    out->q_energy_J_m3_s = q_energy_out;
     out->contract_valid = 1;
     out->node_count = node_count;
     out->convention = convention;

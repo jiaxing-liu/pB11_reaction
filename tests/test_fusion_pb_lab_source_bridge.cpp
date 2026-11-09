@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <vector>
 
@@ -117,6 +118,28 @@ int main() {
             edges.data(), birth.data(), &v2);
         check(status == PB11_STATUS_INVALID_ARGUMENT,
               "v2 rejects non-normalized branch probabilities");
+
+        status = fusion_c_pb_lab_source_grid_v2(
+            FUSION_REACTANT_CLASSICAL_BUDGET, 2, nodes, contracts, cells,
+            nullptr, birth.data(), &v2);
+        check(status == PB11_STATUS_NULL_OUTPUT && v2.contract_valid == 0,
+              "v2 rejects a null edge array before publication");
+        status = fusion_c_pb_lab_source_grid_v2(
+            FUSION_REACTANT_CLASSICAL_BUDGET, 2, nodes, contracts, 0,
+            edges.data(), birth.data(), &v2);
+        check(status == PB11_STATUS_INVALID_ARGUMENT && v2.contract_valid == 0,
+              "v2 rejects a non-positive cell count");
+
+        fusion_pb_lab_event_contract_v2 overflowing_contracts[2] = {contracts[0], contracts[1]};
+        overflowing_contracts[0].q_energy_J_m3_s = std::numeric_limits<double>::max();
+        overflowing_contracts[1].q_energy_J_m3_s = std::numeric_limits<double>::max();
+        status = fusion_c_pb_lab_source_grid_v2(
+            FUSION_REACTANT_CLASSICAL_BUDGET, 2, nodes, overflowing_contracts, cells,
+            edges.data(), birth.data(), &v2);
+        check(status == PB11_STATUS_NUMERICAL_FAILURE && v2.contract_valid == 0 &&
+                  std::all_of(birth.begin(), birth.end(),
+                              [](double value) { return value == 0.0; }),
+              "v2 rejects double overflow in aggregate caller ledger");
 
         fusion_pb_lab_event_node_v1 bad = nodes[0];
         bad.product0_direction[2] = 2.0;
