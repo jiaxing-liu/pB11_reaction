@@ -9,7 +9,9 @@ program test_fusion_pb_lab_source_bridge_fortran
   integer :: failures, i
   real(c_double), target :: edges(cells + 1), birth(cells)
   type(fusion_pb_lab_event_node_v1), target :: nodes(2), bad_nodes(1)
+  type(fusion_pb_lab_event_contract_v2), target :: contracts(2), bad_contracts(2)
   type(fusion_pb_lab_source_v1), target :: out
+  type(fusion_pb_lab_source_v2), target :: out_v2
   integer(c_int) :: status
   real(c_double) :: number, energy
 
@@ -52,6 +54,40 @@ program test_fusion_pb_lab_source_bridge_fortran
        < 5.0e-12_c_double, 'Fortran laboratory energy closes')
   call check(all(ieee_is_finite(birth)) .and. all(birth >= 0.0_c_double), &
        'Fortran laboratory births are finite and nonnegative')
+
+  contracts(1)%event_rate_m3_s = 4.0e20_c_double
+  contracts(1)%branch_probability = 0.25_c_double
+  contracts(1)%proton_debit_m3_s = 1.0e20_c_double
+  contracts(1)%boron_debit_m3_s = 1.0e20_c_double
+  contracts(1)%alpha_born_number_m3_s = 3.0e20_c_double
+  contracts(1)%alpha_born_energy_J_m3_s = 2.0e4_c_double
+  contracts(1)%q_energy_J_m3_s = 1.0e4_c_double
+  contracts(2) = contracts(1)
+  contracts(2)%branch_probability = 0.75_c_double
+  contracts(2)%proton_debit_m3_s = 3.0e20_c_double
+  contracts(2)%boron_debit_m3_s = 3.0e20_c_double
+  contracts(2)%alpha_born_number_m3_s = 9.0e20_c_double
+  contracts(2)%alpha_born_energy_J_m3_s = 6.0e4_c_double
+  contracts(2)%q_energy_J_m3_s = 3.0e4_c_double
+  call fusion_pb_lab_source_grid_v2(FUSION_REACTANT_CLASSICAL_BUDGET, 2_c_int, &
+       nodes, contracts, cells, edges, birth, out_v2, status)
+  call check(status == PB11_STATUS_OK .and. out_v2%contract_valid == 1_c_int, &
+       'Fortran v2 event contract returns OK')
+  call check(abs(out_v2%events_m3_s / 4.0e20_c_double - 1.0_c_double) < 5.0e-12_c_double .and. &
+       abs(out_v2%alpha_born_number_m3_s / 1.2e21_c_double - 1.0_c_double) < 5.0e-12_c_double, &
+       'Fortran v2 three-alpha event ledger closes')
+  call check(out_v2%alpha_born_energy_J_m3_s == 8.0e4_c_double .and. &
+       out_v2%q_energy_J_m3_s == 4.0e4_c_double .and. &
+       out_v2%source%reaction_weight == out%reaction_weight, &
+       'Fortran v2 Q and reaction weight remain separate')
+
+  bad_contracts = contracts
+  bad_contracts(2)%alpha_born_number_m3_s = 0.0_c_double
+  birth = 1.0_c_double
+  call fusion_pb_lab_source_grid_v2(FUSION_REACTANT_CLASSICAL_BUDGET, 2_c_int, &
+       nodes, bad_contracts, cells, edges, birth, out_v2, status)
+  call check(status == PB11_STATUS_INVALID_ARGUMENT .and. out_v2%contract_valid == 0_c_int .and. &
+       all(birth == 0.0_c_double), 'Fortran v2 invalid contract clears outputs')
 
   bad_nodes(1) = nodes(1)
   bad_nodes(1)%product0_direction(3) = 2.0_c_double

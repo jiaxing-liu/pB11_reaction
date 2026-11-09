@@ -63,6 +63,61 @@ int main() {
                           [](double value) { return std::isfinite(value) && value >= 0.0; }),
               "laboratory cell births are finite and nonnegative");
 
+        fusion_pb_lab_event_contract_v2 contracts[2]{};
+        contracts[0].event_rate_m3_s = 4.0e20;
+        contracts[0].branch_probability = 0.25;
+        contracts[0].proton_debit_m3_s = 1.0e20;
+        contracts[0].boron_debit_m3_s = 1.0e20;
+        contracts[0].alpha_born_number_m3_s = 3.0e20;
+        contracts[0].alpha_born_energy_J_m3_s = 2.0e4;
+        contracts[0].q_energy_J_m3_s = 1.0e4;
+        contracts[1] = contracts[0];
+        contracts[1].branch_probability = 0.75;
+        contracts[1].proton_debit_m3_s = 3.0e20;
+        contracts[1].boron_debit_m3_s = 3.0e20;
+        contracts[1].alpha_born_number_m3_s = 9.0e20;
+        contracts[1].alpha_born_energy_J_m3_s = 6.0e4;
+        contracts[1].q_energy_J_m3_s = 3.0e4;
+        fusion_pb_lab_source_v2 v2{};
+        status = fusion_c_pb_lab_source_grid_v2(
+            FUSION_REACTANT_CLASSICAL_BUDGET, 2, nodes, contracts, cells,
+            edges.data(), birth.data(), &v2);
+        check(status == PB11_STATUS_OK && v2.contract_valid == 1,
+              "v2 caller-owned event contract returns OK");
+        check(rel(v2.events_m3_s, 4.0e20) < 2e-14 &&
+                  rel(v2.proton_debit_m3_s, 4.0e20) < 2e-14 &&
+                  rel(v2.boron_debit_m3_s, 4.0e20) < 2e-14 &&
+                  rel(v2.alpha_born_number_m3_s, 1.2e21) < 2e-14,
+              "v2 event and three-alpha debit ledger closes");
+        check(v2.alpha_born_energy_J_m3_s == 8.0e4 &&
+                  v2.q_energy_J_m3_s == 4.0e4 &&
+                  v2.source.reaction_weight == out.reaction_weight,
+              "v2 Q remains caller-owned and reaction weight stays separate");
+
+        fusion_pb_lab_event_contract_v2 invalid_contracts[2] = {contracts[0], contracts[1]};
+        invalid_contracts[1].alpha_born_number_m3_s = 0.0;
+        std::fill(birth.begin(), birth.end(), 1.0);
+        status = fusion_c_pb_lab_source_grid_v2(
+            FUSION_REACTANT_CLASSICAL_BUDGET, 2, nodes, invalid_contracts, cells,
+            edges.data(), birth.data(), &v2);
+        check(status == PB11_STATUS_INVALID_ARGUMENT,
+              "v2 rejects a non-stoichiometric alpha ledger");
+        check(v2.contract_valid == 0 &&
+                  std::all_of(birth.begin(), birth.end(),
+                              [](double value) { return value == 0.0; }),
+              "v2 invalid event contract clears outputs");
+
+        invalid_contracts[1] = contracts[1];
+        invalid_contracts[1].branch_probability = 0.50;
+        invalid_contracts[1].proton_debit_m3_s = 2.0e20;
+        invalid_contracts[1].boron_debit_m3_s = 2.0e20;
+        invalid_contracts[1].alpha_born_number_m3_s = 6.0e20;
+        status = fusion_c_pb_lab_source_grid_v2(
+            FUSION_REACTANT_CLASSICAL_BUDGET, 2, nodes, invalid_contracts, cells,
+            edges.data(), birth.data(), &v2);
+        check(status == PB11_STATUS_INVALID_ARGUMENT,
+              "v2 rejects non-normalized branch probabilities");
+
         fusion_pb_lab_event_node_v1 bad = nodes[0];
         bad.product0_direction[2] = 2.0;
         std::fill(birth.begin(), birth.end(), 1.0);

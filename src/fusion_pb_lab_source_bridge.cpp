@@ -97,3 +97,78 @@ extern "C" int fusion_c_pb_lab_source_grid(
         return PB11_STATUS_EXCEPTION;
     }
 }
+
+namespace {
+bool close_ledger(long double actual, long double expected) {
+    const long double scale = std::max({1.0L, std::abs(actual), std::abs(expected)});
+    return std::isfinite(actual) && std::isfinite(expected) &&
+           std::abs(actual - expected) <= 1.0e-12L * scale;
+}
+}
+
+extern "C" int fusion_c_pb_lab_source_grid_v2(
+    int convention, int node_count, const fusion_pb_lab_event_node_v1 *nodes,
+    const fusion_pb_lab_event_contract_v2 *contracts, int cells,
+    const double *edges_J, double *birth, fusion_pb_lab_source_v2 *out) {
+    if (out) *out = {};
+    if (cells > 0 && birth) std::fill(birth, birth + cells, 0.0);
+    if (!out || !contracts)
+        return PB11_STATUS_NULL_OUTPUT;
+    if (node_count < 1 || !nodes)
+        return PB11_STATUS_INVALID_ARGUMENT;
+
+    long double probability_sum = 0.0L;
+    long double events = 0.0L;
+    long double proton_debit = 0.0L;
+    long double boron_debit = 0.0L;
+    long double alpha_number = 0.0L;
+    long double alpha_energy = 0.0L;
+    long double q_energy = 0.0L;
+    for (int i = 0; i < node_count; ++i) {
+        const fusion_pb_lab_event_contract_v2 &c = contracts[i];
+        const double values[] = {c.event_rate_m3_s, c.branch_probability,
+                                 c.proton_debit_m3_s, c.boron_debit_m3_s,
+                                 c.alpha_born_number_m3_s,
+                                 c.alpha_born_energy_J_m3_s,
+                                 c.q_energy_J_m3_s};
+        for (double value : values)
+            if (!finite_value(value) || value < 0.0)
+                return PB11_STATUS_INVALID_ARGUMENT;
+        if (c.branch_probability > 1.0)
+            return PB11_STATUS_INVALID_ARGUMENT;
+        const long double event = static_cast<long double>(c.event_rate_m3_s) *
+                                  static_cast<long double>(c.branch_probability);
+        if (!close_ledger(c.proton_debit_m3_s, event) ||
+            !close_ledger(c.boron_debit_m3_s, event) ||
+            !close_ledger(c.alpha_born_number_m3_s, 3.0L * event))
+            return PB11_STATUS_INVALID_ARGUMENT;
+        probability_sum += static_cast<long double>(c.branch_probability);
+        events += event;
+        proton_debit += static_cast<long double>(c.proton_debit_m3_s);
+        boron_debit += static_cast<long double>(c.boron_debit_m3_s);
+        alpha_number += static_cast<long double>(c.alpha_born_number_m3_s);
+        alpha_energy += static_cast<long double>(c.alpha_born_energy_J_m3_s);
+        q_energy += static_cast<long double>(c.q_energy_J_m3_s);
+    }
+    if (!close_ledger(probability_sum, 1.0L))
+        return PB11_STATUS_INVALID_ARGUMENT;
+    if (!(events > 0.0L) || !std::isfinite(events))
+        return PB11_STATUS_OUT_OF_RANGE;
+
+    fusion_pb_lab_source_v1 source{};
+    const int status = fusion_c_pb_lab_source_grid(
+        convention, node_count, nodes, cells, edges_J, birth, &source);
+    if (status) return status;
+
+    out->source = source;
+    out->events_m3_s = static_cast<double>(events);
+    out->proton_debit_m3_s = static_cast<double>(proton_debit);
+    out->boron_debit_m3_s = static_cast<double>(boron_debit);
+    out->alpha_born_number_m3_s = static_cast<double>(alpha_number);
+    out->alpha_born_energy_J_m3_s = static_cast<double>(alpha_energy);
+    out->q_energy_J_m3_s = static_cast<double>(q_energy);
+    out->contract_valid = 1;
+    out->node_count = node_count;
+    out->convention = convention;
+    return PB11_STATUS_OK;
+}

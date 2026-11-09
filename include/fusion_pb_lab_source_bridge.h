@@ -28,6 +28,38 @@ typedef struct fusion_pb_lab_source_v1 {
     int convention;
 } fusion_pb_lab_source_v1;
 
+/* Caller-owned event accounting for the v2 bridge.  These values are
+ * independent of reaction_weight: the latter remains external birth
+ * bookkeeping for the v1 product mapper.  Each node describes one explicit
+ * p+B11 -> 3 alpha branch contribution.  event_rate_m3_s is the rate before
+ * the supplied branch probability is applied.  The debit and birth fields
+ * must satisfy the three-alpha stoichiometry for event_rate*probability.
+ * q_energy_J_m3_s is caller-supplied nuclear Q bookkeeping; this bridge never
+ * infers a Q value from masses or a probability table.
+ */
+typedef struct fusion_pb_lab_event_contract_v2 {
+    double event_rate_m3_s;
+    double branch_probability;
+    double proton_debit_m3_s;
+    double boron_debit_m3_s;
+    double alpha_born_number_m3_s;
+    double alpha_born_energy_J_m3_s;
+    double q_energy_J_m3_s;
+} fusion_pb_lab_event_contract_v2;
+
+typedef struct fusion_pb_lab_source_v2 {
+    fusion_pb_lab_source_v1 source;
+    double events_m3_s;
+    double proton_debit_m3_s;
+    double boron_debit_m3_s;
+    double alpha_born_number_m3_s;
+    double alpha_born_energy_J_m3_s;
+    double q_energy_J_m3_s;
+    int contract_valid;
+    int node_count;
+    int convention;
+} fusion_pb_lab_source_v2;
+
 /* Compose an explicitly sampled p-B11 laboratory source from deterministic
  * event inputs. Each node supplies reactant momenta, a unit product-0 CM
  * direction, the pB sequential q/cosine/azimuth, and a caller-owned reaction
@@ -47,6 +79,18 @@ int fusion_c_pb_lab_source_grid(
     int convention, int node_count, const fusion_pb_lab_event_node_v1 *nodes,
     int cells, const double *edges_J, double *birth,
     fusion_pb_lab_source_v1 *out);
+
+/* Compose the same deterministic product source while validating an explicit
+ * caller-owned event/fuel/Q ledger.  Branch probabilities must be finite,
+ * nonnegative and sum to one; each node must satisfy p+B11 -> 3 alpha
+ * stoichiometry after its probability is applied.  Missing or invalid event
+ * data clears every output and returns an error.  No nuclear probabilities,
+ * spectra, fuel debit or Q value is inferred here.
+ */
+int fusion_c_pb_lab_source_grid_v2(
+    int convention, int node_count, const fusion_pb_lab_event_node_v1 *nodes,
+    const fusion_pb_lab_event_contract_v2 *contracts, int cells,
+    const double *edges_J, double *birth, fusion_pb_lab_source_v2 *out);
 
 #ifdef __cplusplus
 }
