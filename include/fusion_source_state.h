@@ -135,6 +135,12 @@ int fusion_c_source_state_commit(fusion_source_state_v1 *state,uint64_t ticket);
  */
 int fusion_c_source_state_commit_many(int count,
  fusion_source_state_v1 *const *states,const uint64_t *tickets);
+/* Read-only BALDUR bounded preflight for the commit_many publication path.
+ * count must be in[1,300].  It checks the same ticket, staged-state,
+ * distinct-pointer, time and accepted-epoch identities as the bounded commit
+ * path, without mutating any context. */
+int fusion_c_source_state_preflight_many(int count,
+ fusion_source_state_v1 *const *states,const uint64_t *tickets);
 
 int fusion_c_source_state_discard(fusion_source_state_v1 *state,uint64_t ticket);
 /* Portable versioned little-endian IEEE754 restart, with accidental-corruption

@@ -16,13 +16,17 @@ int main(){try{
  Context a(1),b(2);a.begin(.1);b.begin(.1);a.stage(4);b.stage(3,true);
  fusion_source_state_v1* states[]={a.p,b.p};uint64_t tickets[]={a.ticket,b.ticket};
  auto unchanged=[&](){a.check(0,0,0);b.check(0,0,0);};
- tickets[1]++;require(fusion_c_source_state_commit_many(2,states,tickets)!=0);unchanged();tickets[1]=b.ticket;
+ require(fusion_c_source_state_preflight_many(2,states,tickets)==0);unchanged();
+ tickets[1]++;require(fusion_c_source_state_commit_many(2,states,tickets)!=0);unchanged();
+ require(fusion_c_source_state_preflight_many(2,states,tickets)!=0);unchanged();tickets[1]=b.ticket;
+ require(fusion_c_source_state_preflight_many(2,states,tickets)==0);unchanged();
  fusion_source_state_v1* duplicates[]={a.p,a.p};require(fusion_c_source_state_commit_many(2,duplicates,tickets)!=0);unchanged();
  fusion_source_state_v1* null_last[]={a.p,nullptr};require(fusion_c_source_state_commit_many(2,null_last,tickets)!=0);unchanged();
  require(fusion_c_source_state_commit_many(0,states,tickets)!=0);require(fusion_c_source_state_commit_many(2,nullptr,tickets)!=0);require(fusion_c_source_state_commit_many(2,states,nullptr)!=0);unchanged();
  b.begin(.2);b.stage(3,true);tickets[1]=b.ticket;require(fusion_c_source_state_commit_many(2,states,tickets)!=0);unchanged();
  b.begin(.1);tickets[1]=b.ticket;require(fusion_c_source_state_commit_many(2,states,tickets)!=0);unchanged();
  b.stage(3,true);require(fusion_c_source_state_commit_many(2,states,tickets)==0);a.total=4;b.total=3;a.check(4,.1,1);b.check(3,.1,1);
+ require(fusion_c_source_state_preflight_many(2,states,tickets)!=0);a.check(4,.1,1);b.check(3,.1,1);
  require(fusion_c_source_state_commit_many(2,states,tickets)!=0);a.check(4,.1,1);b.check(3,.1,1);
  // Equal accepted/trial times with a different accepted epoch must reject.
  Context c(1,.1);a.begin(.1);a.stage(2);c.begin(.1);c.stage(5);states[1]=c.p;tickets[0]=a.ticket;tickets[1]=c.ticket;

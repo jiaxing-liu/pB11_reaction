@@ -362,6 +362,18 @@ void publish(fusion_source_state_v1* p) noexcept {
  p->volume=p->staged_volume;p->transport=p->staged_transport;
  p->time=p->trial_time;++p->epoch;p->pending=false;p->staged=false;
 }
+bool bounded_commit_valid(int count,
+ fusion_source_state_v1* const* states,const uint64_t* tickets) noexcept {
+ if(count<1||count>300||!states||!tickets)return false;
+ for(int i=0;i<count;++i){
+  const auto* p=states[i];
+  if(!p||!p->pending||!p->staged||tickets[i]!=p->counter)return false;
+  for(int j=0;j<i;++j)if(states[j]==p)return false;
+  if(i&&(p->time!=states[0]->time||p->trial_time!=states[0]->trial_time||
+         p->epoch!=states[0]->epoch))return false;
+ }
+ return true;
+}
 }
 extern "C" int fusion_c_source_state_commit(fusion_source_state_v1* p,uint64_t ticket){
  if(!p||!p->pending||!p->staged||ticket!=p->counter)return BAD;
@@ -375,13 +387,7 @@ extern "C" int fusion_c_source_state_commit_many(int count,
  // duplicate/ticket/epoch validation and noexcept swaps cannot throw.  The
  // larger public API range retains the historical vector-backed validation.
  if(count<=300){
-  for(int i=0;i<count;++i){
-   const auto* p=states[i];
-   if(!p||!p->pending||!p->staged||tickets[i]!=p->counter)return BAD;
-   for(int j=0;j<i;++j)if(states[j]==p)return BAD;
-   if(i&&(p->time!=states[0]->time||p->trial_time!=states[0]->trial_time||
-          p->epoch!=states[0]->epoch))return BAD;
-  }
+  if(!bounded_commit_valid(count,states,tickets))return BAD;
   for(int i=0;i<count;++i)publish(states[i]);
   return OK;
  }
@@ -398,6 +404,10 @@ extern "C" int fusion_c_source_state_commit_many(int count,
   for(int i=0;i<count;++i)publish(states[i]);
   return OK;
  }catch(...){return EXC;}
+}
+extern "C" int fusion_c_source_state_preflight_many(int count,
+ fusion_source_state_v1* const* states,const uint64_t* tickets) {
+ return bounded_commit_valid(count,states,tickets)?OK:BAD;
 }
 extern "C" int fusion_c_source_state_discard(fusion_source_state_v1* p,uint64_t ticket){
  if(!p||!p->pending||ticket!=p->counter)return BAD;
