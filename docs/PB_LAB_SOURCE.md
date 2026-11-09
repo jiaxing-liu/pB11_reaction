@@ -21,3 +21,20 @@ The focused test covers stationary and moving reactant events, weighted
 particle/energy closure, and invalid-direction clearing. Laboratory source
 probability selection, evolving burn/collision state, and BALDUR acceptance
 remain separate work.
+
+## Caller-owned event ledger v2
+
+`fusion_c_pb_lab_source_grid_v2` keeps the deterministic v1 product mapper
+and its caller-owned `reaction_weight`, then accepts a separate event contract
+for each node. The contract supplies an event rate, branch probability,
+proton/boron debit, three-alpha number, alpha energy and nuclear-Q ledger.
+The bridge requires finite nonnegative values, branch probabilities in
+`[0,1]` whose sum is one, and p+B11 -> 3 alpha stoichiometry after the
+probability is applied. Null buffers, invalid dimensions, non-finite source
+fields and aggregate floating-point overflow fail closed and clear outputs.
+
+The v2 entry point does not select a branch, infer a probability, construct a
+product spectrum or calculate Q from masses. A caller with no validated event
+data must not call it with invented values; the v1 ABI remains available for
+deterministic external-birth bookkeeping. The contract is an interface and
+ledger boundary, not M3 physical acceptance or a BALDUR adapter.
