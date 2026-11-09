@@ -27,6 +27,7 @@ if(POLICY CMP0167)
     cmake_policy(SET CMP0167 NEW)
 endif()
 find_package(Boost 1.70 REQUIRED)
+find_package(Threads REQUIRED)
 
 add_library(pb11 src/fusion_table_digest.cpp src/pb11.cpp src/pb11_c.cpp src/pb11_source.cpp
                    src/fusion_network.cpp src/fusion_rates.cpp
@@ -40,6 +41,7 @@ add_library(pb11 src/fusion_table_digest.cpp src/pb11.cpp src/pb11_c.cpp src/pb1
                    src/fusion_transfer_rate.cpp src/fusion_two_component.cpp
                    src/fusion_birth_floor.cpp src/fusion_handoff.cpp src/fusion_thermal_burn.cpp src/fusion_nuclear_data.cpp src/fusion_source_state.cpp src/fusion_fast_moments.cpp src/fusion_flux_field.cpp src/fusion_flux_core.cpp src/fusion_flux_inverse.cpp src/fusion_flux_boundary.cpp src/fusion_magnetic_push.cpp src/fusion_boundary_segment.cpp src/fusion_prompt_orbit.cpp src/fusion_prompt_reduce.cpp src/fusion_thermal_markers.cpp)
 add_library(pb11::pb11 ALIAS pb11)
+target_link_libraries(pb11 PUBLIC Threads::Threads)
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/BeamCacheIdentity.cmake")
 pb11_add_beam_cache_kernel_identity(pb11 "${CMAKE_CURRENT_SOURCE_DIR}")
 
@@ -746,6 +748,9 @@ if(BUILD_TESTING)
     add_executable(test_fusion_birth_table tests/test_fusion_birth_table.cpp)
     target_link_libraries(test_fusion_birth_table PRIVATE pb11::pb11)
     add_test(NAME fusion_birth_table_tests COMMAND test_fusion_birth_table)
+    add_executable(test_fusion_birth_table_parallel tests/test_fusion_birth_table_parallel.cpp)
+    target_link_libraries(test_fusion_birth_table_parallel PRIVATE pb11::pb11)
+    add_test(NAME fusion_birth_table_parallel_tests COMMAND test_fusion_birth_table_parallel)
     add_executable(test_fusion_birth_table_bytes tests/test_fusion_birth_table_bytes.cpp)
     target_link_libraries(test_fusion_birth_table_bytes PRIVATE pb11::pb11)
     add_test(NAME fusion_birth_table_bytes_tests COMMAND test_fusion_birth_table_bytes)

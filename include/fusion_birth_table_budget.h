@@ -33,6 +33,13 @@ int fusion_c_pb_birth_table_create_budget(double lower_kT_J,double upper_kT_J,
  const fusion_thermal_birth_budget_policy_v1*policy,
  const fusion_birth_table_control_v1*control,int cells,const double*edges_J,
  fusion_birth_table_v1**out);
+/* Parallel form with the same deterministic byte contract as the full-source
+ * constructor. max_workers is bounded to 1..32. */
+int fusion_c_pb_birth_table_create_budget_parallel(double lower_kT_J,double upper_kT_J,
+ const fusion_thermal_birth_options_v1*source,
+ const fusion_thermal_birth_budget_policy_v1*policy,
+ const fusion_birth_table_control_v1*control,int cells,const double*edges_J,
+ int max_workers,fusion_birth_table_v1**out);
 /* Budget-only introspection. Nonnull out clears on failure; full-source tables
  * reject rather than acquiring an implicit policy. Generic old info returns
  * the base information with the combined bounds described above. */

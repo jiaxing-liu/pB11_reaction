@@ -64,6 +64,13 @@ int fusion_c_birth_table_create(int channel,double lower_kT_J,double upper_kT_J,
  const fusion_thermal_birth_options_v1 *source,
  const fusion_birth_table_control_v1 *control,int cells,const double *edges_J,
  fusion_birth_table_v1 **out);
+/* Deterministic bounded parallel constructor. max_workers is explicit and
+ * must be 1..32. Worker scheduling does not alter evaluations, knots,
+ * metadata, or packed bytes; max_workers=1 is equivalent to the serial API. */
+int fusion_c_birth_table_create_parallel(int channel,double lower_kT_J,double upper_kT_J,
+ const fusion_thermal_birth_options_v1 *source,
+ const fusion_birth_table_control_v1 *control,int cells,const double *edges_J,
+ int max_workers,fusion_birth_table_v1 **out);
 void fusion_c_birth_table_destroy(fusion_birth_table_v1 *table);
 int fusion_c_birth_table_info(const fusion_birth_table_v1 *table,
  fusion_birth_table_info_v1 *out);
