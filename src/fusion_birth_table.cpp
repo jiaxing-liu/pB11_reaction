@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <cstring>
 #include <condition_variable>
+#include <atomic>
 #include <deque>
 #include <exception>
 #include <functional>
@@ -72,6 +73,32 @@ public:
   if(state->error) std::rethrow_exception(state->error);
   return results;
  }
+};
+
+/* Bounded dynamic executor used by the parallel refinement tree.  Jobs may
+ * enqueue child jobs; pending counts include queued and running jobs, so the
+ * caller can wait until the complete tree has been explored. */
+class DynamicPool {
+ struct State { std::mutex mutex; std::condition_variable wake, done; size_t pending=0; std::atomic<bool> stopping{false}; std::exception_ptr error; };
+ std::shared_ptr<State> state_=std::make_shared<State>();
+ std::deque<std::function<void()>> queue_;
+ std::mutex mutex_; std::condition_variable wake_;
+ std::vector<std::thread> workers_;
+ void worker(){
+  for(;;){ std::function<void()> job;
+   { std::unique_lock<std::mutex> lock(mutex_); wake_.wait(lock,[&]{return !queue_.empty()||state_->stopping.load();});
+     if(queue_.empty()&&state_->stopping.load()) return;
+     if(queue_.empty()) continue;
+     job=std::move(queue_.front()); queue_.pop_front(); }
+   try { job(); } catch(...) { std::lock_guard<std::mutex> lock(state_->mutex); if(!state_->error) state_->error=std::current_exception(); }
+   { std::lock_guard<std::mutex> lock(state_->mutex); if(--state_->pending==0) state_->done.notify_all(); }
+  }
+ }
+public:
+ explicit DynamicPool(int count){ for(int i=0;i<count;++i) workers_.emplace_back([this]{worker();}); }
+ ~DynamicPool(){ state_->stopping.store(true); wake_.notify_all(); for(auto&t:workers_) t.join(); }
+ void enqueue(std::function<void()> job){ {std::lock_guard<std::mutex> lock(state_->mutex); ++state_->pending;} {std::lock_guard<std::mutex> lock(mutex_); queue_.push_back(std::move(job));} wake_.notify_one(); }
+ void wait(){ std::unique_lock<std::mutex> lock(state_->mutex); state_->done.wait(lock,[&]{return state_->pending==0;}); if(state_->error) std::rethrow_exception(state_->error); }
 };
 R weight(double T,double a,double b){
  const R denominator=std::log(R(b)/a);require(std::isfinite(denominator)&&denominator>0);
@@ -171,6 +198,12 @@ std::vector<Ptr> direct_many(fusion_birth_table_v1&t,const std::vector<double>&t
  }
  return out;
 }
+void account_node(fusion_birth_table_v1&t,const Ptr&p){
+ ++t.info.direct_evaluations;
+ t.info.max_sampled_direct_rate_discrepancy=std::max(t.info.max_sampled_direct_rate_discrepancy,p->direct_rate);
+ t.info.max_sampled_direct_debit_discrepancy=std::max(t.info.max_sampled_direct_debit_discrepancy,p->direct_debit);
+ if(t.budget_enabled){const auto&r=p->budget_report;auto&a=t.accuracy;const double N=stored_upper(source_upper(r,false)),E=stored_upper(source_upper(r,true));a.max_sampled_source_number_bound=std::max(a.max_sampled_source_number_bound,N);a.max_sampled_source_energy_bound=std::max(a.max_sampled_source_energy_bound,E);a.max_sampled_number_roundoff_allowance=std::max(a.max_sampled_number_roundoff_allowance,r.number_roundoff_allowance);a.max_sampled_energy_roundoff_allowance=std::max(a.max_sampled_energy_roundoff_allowance,r.energy_roundoff_allowance);t.info.max_validated_number_L1=std::max(t.info.max_validated_number_L1,N);t.info.max_validated_energy_L1=std::max(t.info.max_validated_energy_L1,E);}
+}
 Errors discrepancy(const fusion_birth_table_v1&t,const Node&a,const Node&b,const Node&reference){
  const R w=weight(reference.T,a.T,b.T);const auto c=mix(a,b,w);const auto&r=reference.c;
  Errors e{};
@@ -214,6 +247,39 @@ void refine(fusion_birth_table_v1&t,const Ptr&a,const Ptr&b,int depth,WorkerPool
  }
  require(depth<q.max_depth);refine(t,a,midpoint,depth+1,pool,quarter1);refine(t,midpoint,b,depth+1,pool,quarter3);
 }
+
+struct ParallelInterval {
+ Ptr a,b,midpoint,quarter1,quarter3;
+ std::vector<Ptr> direct_nodes;
+ Errors worst{},raw_worst{};
+ bool pass=false; int depth=0;
+ std::shared_ptr<ParallelInterval> left,right;
+};
+
+void refine_parallel(fusion_birth_table_v1&t,const Ptr&a,const Ptr&b,DynamicPool&pool,std::atomic<int>&reserved,
+                     const std::shared_ptr<ParallelInterval>&root){
+ const auto&q=t.info.control;
+ std::function<void(const std::shared_ptr<ParallelInterval>&)> process;
+ process=[&](const std::shared_ptr<ParallelInterval>&node){
+  std::vector<double> temps; temps.reserve(3);
+  for(int j=1;j<=3;++j){ double T=geometric(node->a->T,node->b->T,R(j)/4); if(!(j==2&&node->midpoint&&T==node->midpoint->T)) temps.push_back(T); }
+  std::vector<Ptr> computed; computed.reserve(temps.size());
+  for(double T:temps){ int prior=reserved.fetch_add(1,std::memory_order_relaxed); if(prior>=q.max_evaluations){reserved.fetch_sub(1,std::memory_order_relaxed); throw Failure{NUM};} computed.push_back(direct_compute(t,T)); }
+  node->direct_nodes=computed;
+  size_t next=0;
+  for(int j=1;j<=3;++j){ double T=geometric(node->a->T,node->b->T,R(j)/4); Ptr ref=(j==2&&node->midpoint&&T==node->midpoint->T)?node->midpoint:computed[next++]; auto e=discrepancy(t,*node->a,*node->b,*ref); for(int i=0;i<4;++i) node->raw_worst[i]=std::max(node->raw_worst[i],e[i]); if(t.budget_enabled){if(std::isfinite(e[2]))e[2]=stored_upper(R(e[2])+source_upper(ref->budget_report,false));if(std::isfinite(e[3]))e[3]=stored_upper(R(e[3])+source_upper(ref->budget_report,true));} for(int i=0;i<4;++i) node->worst[i]=std::max(node->worst[i],e[i]); if(j==1)node->quarter1=ref; else if(j==2)node->midpoint=ref; else node->quarter3=ref; }
+  node->pass=node->worst[0]<=q.max_rate_error&&node->worst[1]<=q.max_debit_error&&node->worst[2]<=q.max_number_L1&&node->worst[3]<=q.max_energy_L1;
+  if(!node->pass){ require(node->depth<q.max_depth); node->left=std::make_shared<ParallelInterval>(); node->right=std::make_shared<ParallelInterval>(); node->left->a=node->a;node->left->b=node->midpoint;node->left->midpoint=node->quarter1;node->left->depth=node->depth+1; node->right->a=node->midpoint;node->right->b=node->b;node->right->midpoint=node->quarter3;node->right->depth=node->depth+1; pool.enqueue([&,child=node->left]{process(child);}); pool.enqueue([&,child=node->right]{process(child);}); }
+ };
+ root->a=a;root->b=b;root->depth=0; pool.enqueue([&,root]{process(root);}); pool.wait();
+ std::function<void(const std::shared_ptr<ParallelInterval>&)> merge=[&](const std::shared_ptr<ParallelInterval>&node){
+  if(!node)return;
+  for(const auto&p:node->direct_nodes) account_node(t,p);
+  if(node->pass){ require(t.knots.size()+2<=size_t(q.max_knots)); t.knots.push_back(node->a); t.info.max_validated_rate_error=std::max(t.info.max_validated_rate_error,node->worst[0]);t.info.max_validated_debit_error=std::max(t.info.max_validated_debit_error,node->worst[1]);t.info.max_validated_number_L1=std::max(t.info.max_validated_number_L1,node->worst[2]);t.info.max_validated_energy_L1=std::max(t.info.max_validated_energy_L1,node->worst[3]); if(t.budget_enabled){auto&a=t.accuracy;a.max_validated_interpolation_number_L1=std::max(a.max_validated_interpolation_number_L1,node->raw_worst[2]);a.max_validated_interpolation_energy_L1=std::max(a.max_validated_interpolation_energy_L1,node->raw_worst[3]);} return; }
+  merge(node->left); merge(node->right);
+ };
+ merge(root);
+}
 }
 static int create_impl(int channel,double lower,double upper,
  const fusion_thermal_birth_options_v1*source,const fusion_birth_table_control_v1*control,
@@ -231,7 +297,10 @@ static int create_impl(int channel,double lower,double upper,
  if(budget&&(channel!=0||!valid_policy(*source,*budget)))return BAD;
  try{auto t=std::make_unique<fusion_birth_table_v1>();if(budget){t->budget_enabled=true;t->accuracy.policy=*budget;}auto&i=t->info;i.channel=channel;i.cells=n;i.lower_kT_J=lower;i.upper_kT_J=upper;i.source=*source;i.control=q;t->edges.assign(edges,edges+n+1);std::unique_ptr<WorkerPool> pool;if(workers>1)pool=std::make_unique<WorkerPool>(workers);
   int st=fusion_c_nuclear_channel(channel,&t->channel);require(st==PB11_STATUS_OK,st);
-  auto endpoints=direct_many(*t,{lower,upper},pool.get());auto a=endpoints[0],b=endpoints[1];refine(*t,a,b,0,pool.get());t->knots.push_back(b);i.knots=int(t->knots.size());*out=t.release();return PB11_STATUS_OK;
+  auto endpoints=direct_many(*t,{lower,upper},pool.get());auto a=endpoints[0],b=endpoints[1];
+  if(workers>1){ DynamicPool tree_pool(workers); std::atomic<int> reserved{i.direct_evaluations}; auto root=std::make_shared<ParallelInterval>(); refine_parallel(*t,a,b,tree_pool,reserved,root); }
+  else refine(*t,a,b,0,pool.get());
+  t->knots.push_back(b);i.knots=int(t->knots.size());*out=t.release();return PB11_STATUS_OK;
  }catch(const Failure&f){return f.status;}catch(...){return PB11_STATUS_EXCEPTION;}
 }
 extern "C" int fusion_c_birth_table_create_parallel(int channel,double lower,double upper,
