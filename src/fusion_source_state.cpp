@@ -206,6 +206,33 @@ extern "C" int fusion_c_source_state_create_volume(int cells,const double* edges
  return status;
 }
 extern "C" void fusion_c_source_state_destroy(fusion_source_state_v1* p){delete p;}
+extern "C" int fusion_c_source_state_clone_committed(const fusion_source_state_v1* p,
+ fusion_source_state_v1** out){
+ if(!out)return PB11_STATUS_NULL_OUTPUT;
+ *out=nullptr;
+ if(!p||p->pending||p->staged)return BAD;
+ try{
+  auto q=std::make_unique<fusion_source_state_v1>();
+  // Enumerate every persistent member. Never copy vector descriptors or pack.
+  auto copy=[](const std::vector<double>& a,std::vector<double>& b){
+   b.reserve(a.capacity());b.assign(a.begin(),a.end());
+  };
+  copy(p->edges,q->edges);copy(p->s,q->s);copy(p->t,q->t);
+  copy(p->trial_s,q->trial_s);copy(p->trial_t,q->trial_t);
+  q->initial_n=p->initial_n;q->initial_u=p->initial_u;
+  q->cumulative=p->cumulative;q->staged_cumulative=p->staged_cumulative;
+  q->inert=p->inert;q->staged_inert=p->staged_inert;
+  q->numerical=p->numerical;q->staged_numerical=p->staged_numerical;
+  q->numeric=p->numeric;q->staged_numeric=p->staged_numeric;
+  q->extended=p->extended;q->staged_extended=p->staged_extended;q->moving=p->moving;
+  q->reference_volume=p->reference_volume;q->volume=p->volume;q->staged_volume=p->staged_volume;
+  q->transport=p->transport;q->staged_transport=p->staged_transport;
+  q->time=p->time;q->initial_time=p->initial_time;q->trial_time=p->trial_time;
+  q->tag=p->tag;q->epoch=p->epoch;q->counter=p->counter;
+  q->pending=p->pending;q->staged=p->staged;
+  *out=q.release();return OK;
+ }catch(...){return EXC;}
+}
 extern "C" int fusion_c_source_state_cells(const fusion_source_state_v1* p,int* cells){
  if(!cells)return PB11_STATUS_NULL_OUTPUT;
  *cells=0;if(!p)return BAD;

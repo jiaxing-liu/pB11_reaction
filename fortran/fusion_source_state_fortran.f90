@@ -55,6 +55,7 @@ module fusion_source_state_fortran
   end type fusion_source_ledger_v1
 
   public :: fusion_source_state_create
+  public :: fusion_source_state_clone_committed
   public :: fusion_source_state_destroy
   public :: fusion_source_state_grid_matches
   public :: fusion_source_state_cells
@@ -85,6 +86,13 @@ module fusion_source_state_fortran
        type(c_ptr), value :: out
        integer(c_int) :: status
      end function c_fusion_source_state_create
+
+     function c_fusion_source_state_clone_committed(state,out) &
+          bind(C,name="fusion_c_source_state_clone_committed") result(status)
+       import :: c_ptr,c_int
+       type(c_ptr),value :: state,out
+       integer(c_int) :: status
+     end function
 
      subroutine c_fusion_source_state_destroy(state) bind(C, &
           name="fusion_c_source_state_destroy")
@@ -389,6 +397,19 @@ contains
     end if
     state = created
   end subroutine fusion_source_state_create
+
+  ! The caller owns both independent handles after success; no table borrowing.
+  subroutine fusion_source_state_clone_committed(state,cloned,status)
+    type(c_ptr),intent(in) :: state
+    type(c_ptr),intent(out) :: cloned
+    integer(c_int),intent(out) :: status
+    type(c_ptr),target :: candidate
+    cloned=c_null_ptr;candidate=c_null_ptr
+    status=PB11_STATUS_INVALID_ARGUMENT
+    if(.not.c_associated(state))return
+    status=c_fusion_source_state_clone_committed(state,c_loc(candidate))
+    if(status==PB11_STATUS_OK)cloned=candidate
+  end subroutine
 
   subroutine fusion_source_state_destroy(state)
     type(c_ptr), intent(inout) :: state

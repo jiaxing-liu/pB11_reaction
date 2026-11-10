@@ -75,6 +75,15 @@ int fusion_c_source_state_create(int cells,const double *edges_J,
  const double *initial_s_m3,const double *initial_t_m3,double initial_time_s,
  uint64_t model_tag,fusion_source_state_v1 **out);
 void fusion_c_source_state_destroy(fusion_source_state_v1 *state);
+/* Independent same-process clone of an idle committed context, including all
+ * inactive trial caches and staged accounting. This is not restart pack/unpack.
+ * Caller serializes access and owns the returned context. Pending/staged inputs
+ * are rejected; output is null on every failure and source is unchanged.
+ * Vector payload/capacity are copied into independent storage; allocator and
+ * object representation/padding are not a portable identity. No borrowed tables.
+ */
+int fusion_c_source_state_clone_committed(const fusion_source_state_v1 *state,
+ fusion_source_state_v1 **out);
 /* Immutable layout query, including after unpack. cells is zero on errors. */
 int fusion_c_source_state_cells(const fusion_source_state_v1 *state,int *cells);
 /* Compare caller grid to the context's immutable grid (including restored
