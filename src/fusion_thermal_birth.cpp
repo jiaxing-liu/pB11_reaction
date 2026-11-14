@@ -38,6 +38,8 @@ struct Mapper {
  void finalize_ranges(){
   for(int id=0;id<7;++id){R coefficient=0;
    for(int j=1;j<n;++j){coefficient+=segment_diff[id*(n+1)+j];R value=coefficient*segment_width[j];birth[id*n+j-1]+=value;birth[id*n+j]+=value;}
+   const R scale=std::max(std::abs(number[id]),R(1e-300));
+   for(int j=0;j<n;++j)if(birth[id*n+j]<0&&birth[id*n+j]>-1e-18L*scale)birth[id*n+j]=0;
   }
   std::fill(segment_diff.begin(),segment_diff.end(),0);
  }
