@@ -28,11 +28,19 @@ struct BudgetFailure { int status; };
 bool finite_value(double x){return std::isfinite(x);}
 struct Mapper {
  int n;std::vector<R> center,birth;
+ std::vector<R> segment_width,segment_diff;
  std::array<R,7> bn{},be{},an{},ae{},number{},energy{};
- Mapper(int cells,const double*e):n(cells),center(n),birth(7*n){
+ Mapper(int cells,const double*e):n(cells),center(n),birth(7*n),segment_width(n+1),segment_diff(7*(n+1)){
   for(int j=0;j<n;++j)center[j]=(R(e[j])+e[j+1])/2;
+  for(int j=1;j<n;++j)segment_width[j]=center[j]-center[j-1];
  }
- explicit Mapper(const Mapper&prototype):n(prototype.n),center(prototype.center),birth(7*n){}
+ explicit Mapper(const Mapper&prototype):n(prototype.n),center(prototype.center),birth(7*n),segment_width(prototype.segment_width),segment_diff(7*(n+1)){}
+ void finalize_ranges(){
+  for(int id=0;id<7;++id){R coefficient=0;
+   for(int j=1;j<n;++j){coefficient+=segment_diff[id*(n+1)+j];R value=coefficient*segment_width[j];birth[id*n+j-1]+=value;birth[id*n+j]+=value;}
+  }
+  std::fill(segment_diff.begin(),segment_diff.end(),0);
+ }
  void delta(int id,R e,R w){
   if(w==0)return;
   number[id]+=w;energy[id]+=w*e;
@@ -50,12 +58,22 @@ struct Mapper {
   auto part=[&](R l,R u,R& num,R& en){l=std::max(l,lo);u=std::min(u,hi);
    if(u>l){R z=w*(u-l)/(hi-lo);num+=z;en+=z*(l+(u-l)/2);}};
   part(lo,center.front(),bn[id],be[id]);part(center.back(),hi,an[id],ae[id]);
-  int start=std::max(1,int(std::upper_bound(center.begin(),center.end(),lo)-center.begin()));
-  for(int j=start;j<n&&center[j-1]<hi;++j){
-   R l=std::max(lo,center[j-1]),u=std::min(hi,center[j]);if(u<=l)continue;
-   R z=w*(u-l)/(hi-lo),mid=l+(u-l)/2,f=(mid-center[j-1])/(center[j]-center[j-1]);
+  const R denominator=hi-lo;
+  int first=std::max(1,int(std::upper_bound(center.begin(),center.end(),lo)-center.begin()));
+  int full_begin=first;
+  if(full_begin<n&&center[full_begin-1]<lo)++full_begin;
+  int full_end=int(std::lower_bound(center.begin(),center.end(),hi)-center.begin());
+  if(full_end<n&&center[full_end]==hi)++full_end;
+  full_begin=std::min(full_begin,n);full_end=std::min(std::max(full_end,1),n);
+  auto partial=[&](int j,R l,R u){
+   if(j<1||j>=n||u<=l)return;
+   R z=w*(u-l)/denominator,mid=l+(u-l)/2,f=(mid-center[j-1])/segment_width[j];
    birth[id*n+j]+=z*f;birth[id*n+j-1]+=z*(1-f);
-  }
+  };
+  if(first<full_begin&&first<n)partial(first,std::max(lo,center[first-1]),std::min(hi,center[first]));
+  if(full_begin<full_end){const R coefficient=w/(2*denominator);segment_diff[id*(n+1)+full_begin]+=coefficient;segment_diff[id*(n+1)+full_end]-=coefficient;}
+  int last=full_end;
+  if(last>=full_begin&&last<n&&center[last-1]<hi)partial(last,std::max(lo,center[last-1]),std::min(hi,center[last]));
  }
  struct Boost {R beta,gamma,d;explicit Boost(R b):beta(b){R root=std::sqrt(1-beta*beta);gamma=1/root;d=beta*beta/(root*(1+root));}};
  void isotropic(int id,R mass,R K,const Boost&boost,R w){
@@ -161,6 +179,7 @@ int emit_products(int ch,R A,R beta,R w,const fusion_thermal_birth_options_v1&o,
 }
 int finish_source(Mapper&map,int n,const fusion_nuclear_channel_v1&reaction,
  R rate,R ea,R eb,fusion_thermal_birth_v1&result,double*birth,fusion_thermal_birth_v1*out){
+ map.finalize_ranges();
   if(result.reference_reactivity_m3_s>0)result.relative_rate_discrepancy=double(rate/result.reference_reactivity_m3_s-1);
   else if(rate>0)return PB11_STATUS_NUMERICAL_FAILURE;
   for(int j=0;j<2;++j){double ref=result.reference_reactant_energy_moment_J_m3_s[j];
@@ -299,6 +318,7 @@ static int emit_budgeted_pb_source(double T,const fusion_thermal_birth_options_v
  };
  auto merge_group=[&](GroupResult&result){
   if(!result.map)return;
+  result.map->finalize_ranges();
   for(int species=0;species<7;++species){
    map.bn[species]+=result.map->bn[species];map.be[species]+=result.map->be[species];
    map.an[species]+=result.map->an[species];map.ae[species]+=result.map->ae[species];
@@ -435,6 +455,40 @@ static int pair_birth_impl(int ch,double Ta,double Tb,int correlation_order,cons
    st=emit_budgeted_pb_source(T,o,*budget,reaction,ma,mb,products,cm,nodes,angular,knots,
     map,rate,ea,eb,max_shift,shell_shift,local_budget,budget_workers);if(st)return st;
   }else{
+   struct FullGroupResult { std::unique_ptr<Mapper> map; R rate=0,ea=0,eb=0,max_shift=0,shell_shift=0; };
+   auto process_full_group=[&](std::size_t group_index)->FullGroupResult{
+    int local_status=PB11_STATUS_OK;
+    const std::size_t interval=group_index/nodes.size(), node_index=group_index%nodes.size();
+    R mid=(R(knots[interval+1])+knots[interval])/2,h=(R(knots[interval+1])-knots[interval])/2;
+    R E=mid+h*nodes[node_index].x;double sigma=0;
+    local_status=fusion_c_cross_section_model(ch,o.continuation,o.pb_low,double(E),&sigma);if(local_status)throw BudgetFailure{local_status};
+    R wr=h*nodes[node_index].w*prefactor*E*sigma*std::exp(-E/T);if(wr==0||double(wr)==0)return {};
+    SourceWeights weights;local_status=prepare_weights(ch,E,o,reaction,weights);if(local_status)throw BudgetFailure{local_status};
+    auto local=std::make_unique<Mapper>(map);FullGroupResult result;result.map=std::move(local);
+    for(auto cq:cm)for(auto direction:directions){R w=wr*cq.weight;if(correlated)w*=R(direction.w)/2;if(w==0)continue;
+     fusion_reaction_parent_v1 par{};
+     if(correlated){R u=std::sqrt(2*E/mu),v=std::sqrt(2*cq.kinetic/M);R vx=drift*u+v*direction.x,vy=v*std::sqrt(1-R(direction.x)*direction.x);
+      double pa[3]={double(ma.mass_kg*(vx+R(mb.mass_kg)/M*u)),double(ma.mass_kg*vy),0};double pb[3]={double(mb.mass_kg*(vx-R(ma.mass_kg)/M*u)),double(mb.mass_kg*vy),0};
+      local_status=fusion_c_reaction_parent(ch,FUSION_REACTANT_CLASSICAL_BUDGET,pa,pb,&par);
+     }else local_status=parent(ch,E,cq.kinetic,ma.mass_kg,mb.mass_kg,par);if(local_status)throw BudgetFailure{local_status};
+     R A=par.available_cm_energy_J,beta=std::abs(R(par.boost_velocity_m_s[2]))/c;if(correlated){R v2=0;for(double v:par.boost_velocity_m_s)v2+=R(v)*v;beta=std::sqrt(v2)/c;}
+     result.rate+=w;if(correlated){result.ea+=w*par.classical_kinetic_J[0];result.eb+=w*par.classical_kinetic_J[1];}
+     else {result.ea+=w*(R(ma.mass_kg)/M*cq.kinetic+R(mb.mass_kg)/M*E);result.eb+=w*(R(mb.mass_kg)/M*cq.kinetic+R(ma.mass_kg)/M*E);}
+     result.max_shift=std::max(result.max_shift,std::abs(A-(R(reaction.q_J)+E))/(R(reaction.q_J)+E));
+     local_status=emit_products(ch,A,beta,w,o,reaction,products,angular,weights,*result.map,result.shell_shift);if(local_status)throw BudgetFailure{local_status};
+    }
+    return result;
+   };
+   auto merge_full=[&](FullGroupResult& value){if(!value.map)return;value.map->finalize_ranges();rate+=value.rate;ea+=value.ea;eb+=value.eb;max_shift=std::max(max_shift,value.max_shift);shell_shift=std::max(shell_shift,value.shell_shift);
+    for(int species=0;species<7;++species){map.bn[species]+=value.map->bn[species];map.be[species]+=value.map->be[species];map.an[species]+=value.map->an[species];map.ae[species]+=value.map->ae[species];map.number[species]+=value.map->number[species];map.energy[species]+=value.map->energy[species];}
+    for(std::size_t i=0;i<map.birth.size();++i)map.birth[i]+=value.map->birth[i];
+   };
+   const std::size_t group_count=(knots.size()-1)*nodes.size();
+   if(budget_workers>1&&group_count>1){
+    std::vector<FullGroupResult> results(group_count);std::atomic<std::size_t> next{0};std::mutex error_mutex;std::exception_ptr error;std::size_t count=std::min<std::size_t>(std::size_t(budget_workers),group_count);std::vector<std::thread> pool;pool.reserve(count);
+    for(std::size_t worker=0;worker<count;++worker)pool.emplace_back([&]{for(;;){std::size_t index=next.fetch_add(1,std::memory_order_relaxed);if(index>=group_count)break;try{results[index]=process_full_group(index);}catch(...){std::lock_guard<std::mutex> lock(error_mutex);if(!error)error=std::current_exception();}}});
+    for(auto& thread:pool)thread.join();if(error)std::rethrow_exception(error);for(auto& value:results)merge_full(value);
+   }else{
   for(std::size_t interval=1;interval<knots.size();++interval){
    R mid=(R(knots[interval])+knots[interval-1])/2,h=(R(knots[interval])-knots[interval-1])/2;
    for(auto q:nodes){R E=mid+h*q.x;double sigma=0;
@@ -469,6 +523,7 @@ static int pair_birth_impl(int ch,double Ta,double Tb,int correlation_order,cons
     }
    }
   }
+   }
   }
   result.reactivity_m3_s=double(rate);result.reference_reactivity_m3_s=reference.total.resolved_reactivity_m3_s;
   result.reactant_energy_moment_J_m3_s[0]=double(ea);result.reactant_energy_moment_J_m3_s[1]=double(eb);
@@ -487,6 +542,15 @@ static int pair_birth_impl(int ch,double Ta,double Tb,int correlation_order,cons
 }
 
 namespace fusion_detail {
+int thermal_birth_grid_parallel(
+    int channel, double T, const fusion_thermal_birth_options_v1 *options,
+    int cells, const double *edges, double *birth, fusion_thermal_birth_v1 *out,
+    int workers) {
+  if (workers < 1 || workers > 32) return PB11_STATUS_INVALID_ARGUMENT;
+  if (!options || !edges || !birth || !out) return PB11_STATUS_NULL_OUTPUT;
+  return pair_birth_impl(channel, T, T, 4, options, cells, edges, birth, out,
+                         nullptr, nullptr, workers);
+}
 int pb_thermal_birth_budget_grid_parallel(
     double T, const fusion_thermal_birth_options_v1 *options,
     const fusion_thermal_birth_budget_policy_v1 *policy, int cells,

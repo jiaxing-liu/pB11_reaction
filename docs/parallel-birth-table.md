@@ -25,6 +25,12 @@ given order across independent source evaluations. It is protected for
 concurrent constructors and does not change quadrature order, weights, source
 accumulation order, or serialized table contents.
 
+Energy-cell mapping uses deterministic range accumulation for fully covered
+linear segments, then performs the same long-double endpoint reconstruction at
+source finalization. Partial segments and both spill ledgers retain the direct
+formula. The internal full-source parallel hook reduces source groups in their
+original order; serial and parallel 64/508-cell probes agree to roundoff.
+
 When a budget policy requests the same coarse orders as the full source, the
 budget API reuses the full evaluator and emits a zero-error certificate. This
 is algebraically exact and avoids duplicating identical high/low mappings.
