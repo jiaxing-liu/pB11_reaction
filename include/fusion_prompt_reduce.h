@@ -15,6 +15,11 @@ typedef struct fusion_prompt_totals_v1 {
  double energy_fraction_low,energy_fraction_high;
  int number_fraction_defined,energy_fraction_defined;
 } fusion_prompt_totals_v1;
+typedef struct fusion_prompt_classification_rate_v1 {
+ double number_rate_low_s_inv,number_rate_high_s_inv;
+ double energy_rate_low_s_inv,energy_rate_high_s_inv;
+ int number_defined,energy_defined;
+} fusion_prompt_classification_rate_v1;
 /* Pure extensive one-particle ensemble reduction. N weight>=0, single-particle
  * K[J]>=0; energy weight is derived internally as N*K, never independently
  * supplied. Caller groups compatible species/channels/epochs/horizons and must
@@ -36,6 +41,15 @@ typedef struct fusion_prompt_totals_v1 {
  */
 int fusion_c_prompt_reduce(int count,const fusion_prompt_weight_v1*items,
  fusion_prompt_totals_v1*out);
+/* Convert classification fractions to finite-horizon fraction/time bounds.
+ * This is deliberately NOT an exponential hazard, residence-time fit or
+ * physical escape coefficient: it is only f/horizon for the supplied marker
+ * measure. A caller must justify stationarity, birth timing, collisions and
+ * wall policy before using the bounds in any host escape model. Undefined
+ * zero-number/zero-energy totals remain undefined. */
+int fusion_c_prompt_classification_rate(double horizon_s,
+ const fusion_prompt_totals_v1*totals,
+ fusion_prompt_classification_rate_v1*out);
 #ifdef __cplusplus
 }
 #endif
