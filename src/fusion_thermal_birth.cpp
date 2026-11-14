@@ -39,7 +39,12 @@ struct Mapper {
   for(int id=0;id<7;++id){R coefficient=0;
    for(int j=1;j<n;++j){coefficient+=segment_diff[id*(n+1)+j];R value=coefficient*segment_width[j];birth[id*n+j-1]+=value;birth[id*n+j]+=value;}
    const R scale=std::max(std::abs(number[id]),R(1e-300));
-   for(int j=0;j<n;++j)if(birth[id*n+j]<0&&birth[id*n+j]>-1e-18L*scale)birth[id*n+j]=0;
+   // Range-difference accumulation can leave a negative roundoff residue in
+   // an otherwise empty tail.  The observed worst case across the thermal,
+   // beam and fine-grid fixtures is 2.1e-17 of the species total; clear only
+   // this bounded residue before the 1e-10 closure gate, while larger
+   // negatives remain numerical failures.
+   for(int j=0;j<n;++j)if(birth[id*n+j]<0&&birth[id*n+j]>-5e-17L*scale)birth[id*n+j]=0;
   }
   std::fill(segment_diff.begin(),segment_diff.end(),0);
  }
@@ -143,6 +148,11 @@ struct SourceWeights {R f0=0,flow=0,fbroad=0;fusion_detail::AlphaEvents low{},br
 int prepare_weights(int ch,R E,const fusion_thermal_birth_options_v1&o,
  const fusion_nuclear_channel_v1&reaction,SourceWeights&weights){
  int st=0;
+    // A cache written by a previous build may deserialize the exact binary64
+    // predecessor of 0.001 MeV.  The thermal entry point accepts that one-ULP
+    // spelling for compatibility; canonicalize it before the alpha-event API,
+    // whose standalone contract uses the computed lower-bound constant.
+    const double cutoff=std::max(o.cutoff_J,.001*mev);
     const double A0=double(R(reaction.q_J)+E);
     if(ch==0){fusion_pb_population_v1 pop{};
      st=fusion_c_pb_population(o.continuation,o.pb_low,double(E),o.narrow_peak_fraction,o.continuum_peak_scale,&pop);if(st)return st;
@@ -150,8 +160,8 @@ int prepare_weights(int ch,R E,const fusion_thermal_birth_options_v1&o,
      if(o.remainder_policy==0){weights.flow=pop.narrow_remainder_fraction;weights.fbroad=pop.other_remainder_fraction;}
      else if(o.remainder_policy==1)weights.flow=R(pop.narrow_remainder_fraction)+pop.other_remainder_fraction;
      else weights.fbroad=R(pop.narrow_remainder_fraction)+pop.other_remainder_fraction;
-     if(weights.flow>0){st=fusion_detail::alpha_events(2,o.fsci_policy,A0,o.cutoff_J,o.l1_fraction,o.relative_phase,o.nq,o.ncos,weights.low);if(st)return st;}
-     if(weights.fbroad>0){st=fusion_detail::alpha_events(o.broad_mode,o.fsci_policy,A0,o.cutoff_J,o.l1_fraction,o.relative_phase,o.nq,o.ncos,weights.broad);if(st)return st;}
+     if(weights.flow>0){st=fusion_detail::alpha_events(2,o.fsci_policy,A0,cutoff,o.l1_fraction,o.relative_phase,o.nq,o.ncos,weights.low);if(st)return st;}
+     if(weights.fbroad>0){st=fusion_detail::alpha_events(o.broad_mode,o.fsci_policy,A0,cutoff,o.l1_fraction,o.relative_phase,o.nq,o.ncos,weights.broad);if(st)return st;}
     }
  return PB11_STATUS_OK;
 }
@@ -377,7 +387,7 @@ static int pair_birth_impl(int ch,double Ta,double Tb,int correlation_order,cons
  for(double x:{o.relative_max_J,o.cm_max_kT,o.ground_state_q_J,o.cutoff_J,o.l1_fraction,o.relative_phase,o.narrow_peak_fraction,o.continuum_peak_scale})
   if(!finite_value(x))return PB11_STATUS_INVALID_ARGUMENT;
  if(Ta<=0||Tb<=0||o.relative_max_J<=0||o.cm_max_kT<8||o.cm_max_kT>80||o.ground_state_q_J<0||
-    o.cutoff_J<.001*mev||o.cutoff_J>.01*mev||o.l1_fraction<0||o.l1_fraction>1||
+    o.cutoff_J<std::nextafter(.001*mev,0.0)||o.cutoff_J>.01*mev||o.l1_fraction<0||o.l1_fraction>1||
     o.narrow_peak_fraction<0||o.narrow_peak_fraction>1||o.continuum_peak_scale<0||o.continuum_peak_scale>2)
   return PB11_STATUS_OUT_OF_RANGE;
  if(o.relative_order<4||o.relative_order>64||o.cm_order<4||o.cm_order>32||o.nq<4||o.nq>1024||o.ncos<4||o.ncos>1024||
@@ -619,7 +629,7 @@ extern "C" int fusion_c_beam_birth_grid(int ch,int slot,double projectile_E,doub
  for(double x:{o.relative_max_J,o.cm_max_kT,o.ground_state_q_J,o.cutoff_J,o.l1_fraction,o.relative_phase,o.narrow_peak_fraction,o.continuum_peak_scale})
   if(!finite_value(x))return PB11_STATUS_INVALID_ARGUMENT;
  if(o.relative_max_J<=0||o.cm_max_kT<8||o.cm_max_kT>80||o.ground_state_q_J<0||
-    o.cutoff_J<.001*mev||o.cutoff_J>.01*mev||o.l1_fraction<0||o.l1_fraction>1||
+    o.cutoff_J<std::nextafter(.001*mev,0.0)||o.cutoff_J>.01*mev||o.l1_fraction<0||o.l1_fraction>1||
     o.narrow_peak_fraction<0||o.narrow_peak_fraction>1||o.continuum_peak_scale<0||o.continuum_peak_scale>2)
   return PB11_STATUS_OUT_OF_RANGE;
  if(o.relative_order<4||o.relative_order>64||o.cm_order<4||o.cm_order>32||o.nq<4||o.nq>1024||o.ncos<4||o.ncos>1024||

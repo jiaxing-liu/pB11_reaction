@@ -300,6 +300,24 @@ void check_finite_cutoff_diagnostic() {
             "finite CM cutoff lowers the rate and reports the discrepancy");
 }
 
+void check_serialized_cutoff_predecessor() {
+    auto options = options_for(2.0, 8, 40.0);
+    // A previous cache writer persisted the predecessor of the computed
+    // 0.001 MeV lower bound.  It remains the same physical setting and must
+    // be accepted when a cache is replayed through the direct API.
+    options.cutoff_J = std::nextafter(0.001 * mev, 0.0);
+    const auto edges = clipped_edges();
+    const int cells = static_cast<int>(edges.size() - 1);
+    std::vector<double> birth(7 * static_cast<std::size_t>(cells));
+    fusion_thermal_birth_v1 result{};
+    require(fusion_c_thermal_birth_grid(FUSION_PB11_3ALPHA, 0.5 * kev,
+                                        &options, cells, edges.data(),
+                                        birth.data(), &result) == PB11_STATUS_OK,
+            "one-ULP serialized cutoff remains accepted");
+    require(result.reactivity_m3_s > 0.0,
+            "one-ULP serialized cutoff retains the pB source");
+}
+
 void check_bad_inputs_clear() {
     const std::vector<double> edges = clipped_edges();
     const int cells = static_cast<int>(edges.size() - 1);
@@ -417,6 +435,7 @@ int main() {
     try {
         check_reference_parity();
         check_finite_cutoff_diagnostic();
+        check_serialized_cutoff_predecessor();
         check_relative_refinement();
         check_bad_inputs_clear();
         std::cout << "PASS: thermal-birth five-channel conservation, finite-cutoff diagnostics, "
