@@ -152,6 +152,17 @@ int main() {
                   totals.number_fraction_low == 0.5 &&
                   totals.number_fraction_high == 0.5,
               "LCFS orbit loss classification has no unresolved weight");
+        fusion_prompt_classification_rate_v1 rates{};
+        check(fusion_c_prompt_classification_rate(options.horizon_s, &totals,
+                                                  &rates) == 0,
+              "LCFS orbit classification rate conversion succeeds");
+        const double expected_rate = 0.5 / options.horizon_s;
+        check(rates.number_defined == 1 && rates.energy_defined == 1 &&
+                  std::abs(rates.number_rate_low_s_inv - expected_rate) <
+                      1.0e-12 * expected_rate &&
+                  std::abs(rates.number_rate_high_s_inv - expected_rate) <
+                      1.0e-12 * expected_rate,
+              "LCFS orbit finite-horizon rate bounds close");
 
         return 0;
     } catch (const std::exception& error) {
