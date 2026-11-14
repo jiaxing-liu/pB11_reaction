@@ -373,6 +373,28 @@ static int pair_birth_impl(int ch,double Ta,double Tb,int correlation_order,cons
  }
  for(int j=0;j<=n;++j)if(!finite_value(edges[j])||edges[j]<0||(j&&edges[j]<=edges[j-1]))return PB11_STATUS_INVALID_ARGUMENT;
  try{
+  if(budget&&budget->coarse_nq==o.nq&&budget->coarse_ncos==o.ncos){
+   // The reference and coarse quadratures are identical. Reuse the exact
+   // full source and publish a zero-error budget certificate instead of
+   // repeating the high/low parent split and product mapping.
+   const int st=pair_birth_impl(ch,Ta,Tb,correlation_order,op,n,edges,birth,out,nullptr,nullptr,1);
+   if(st!=PB11_STATUS_OK)return st;
+   auto knots=relative_knots(Ta,o.relative_max_J,ch);
+   auto cm=cm_nodes(Ta,o);
+   const uint64_t relative_nodes=uint64_t(knots.size()-1)*uint64_t(o.relative_order);
+   const uint64_t cm_count=uint64_t(cm.size());
+   fusion_thermal_birth_budget_report_v1 exact{};
+   exact.version=1;exact.full_nq=o.nq;exact.full_ncos=o.ncos;
+   exact.coarse_nq=budget->coarse_nq;exact.coarse_ncos=budget->coarse_ncos;
+   exact.relative_nodes=relative_nodes;exact.cm_nodes=cm_count;
+   exact.joint_nodes=relative_nodes*cm_count;exact.high_pairs=exact.joint_nodes;
+   exact.high_relative_nodes=relative_nodes;
+   exact.number_roundoff_allowance=1e-12;exact.energy_roundoff_allowance=1e-12;
+   exact.reaction_weight_m3_s=out->reactivity_m3_s;
+   exact.product_energy_weight_J_m3_s=out->product_energy_moment_J_m3_s;
+   *budget_report=exact;
+   return PB11_STATUS_OK;
+  }
   fusion_nuclear_channel_v1 reaction{};int st=fusion_c_nuclear_channel(ch,&reaction);if(st)return st;
   fusion_nuclear_mass_v1 ma{},mb{},products[3]{};
   fusion_c_nuclear_mass(reaction.reactant_ids[0],&ma);fusion_c_nuclear_mass(reaction.reactant_ids[1],&mb);

@@ -299,10 +299,16 @@ static int create_impl(int channel,double lower,double upper,
  if(7ULL*n*(q.max_knots+3*q.max_depth+6)>50000000ULL)return BAD;
  for(int j=0;j<=n;++j)if(!std::isfinite(edges[j])||edges[j]<0||(j&&edges[j]<=edges[j-1]))return BAD;
  if(budget&&(channel!=0||!valid_policy(*source,*budget)))return BAD;
- try{auto t=std::make_unique<fusion_birth_table_v1>();if(budget){t->budget_enabled=true;t->accuracy.policy=*budget;t->budget_workers=1;}auto&i=t->info;i.channel=channel;i.cells=n;i.lower_kT_J=lower;i.upper_kT_J=upper;i.source=*source;i.control=q;t->edges.assign(edges,edges+n+1);std::unique_ptr<WorkerPool> pool;if(workers>1&&!budget)pool=std::make_unique<WorkerPool>(workers);
+ try{auto t=std::make_unique<fusion_birth_table_v1>();if(budget){t->budget_enabled=true;t->accuracy.policy=*budget;t->budget_workers=workers;}auto&i=t->info;i.channel=channel;i.cells=n;i.lower_kT_J=lower;i.upper_kT_J=upper;i.source=*source;i.control=q;t->edges.assign(edges,edges+n+1);std::unique_ptr<WorkerPool> pool;if(workers>1&&!budget)pool=std::make_unique<WorkerPool>(workers);
   int st=fusion_c_nuclear_channel(channel,&t->channel);require(st==PB11_STATUS_OK,st);
   auto endpoints=direct_many(*t,{lower,upper},pool.get());auto a=endpoints[0],b=endpoints[1];
-  if(workers>1){ DynamicPool tree_pool(workers); std::atomic<int> reserved{i.direct_evaluations}; auto root=std::make_shared<ParallelInterval>(); refine_parallel(*t,a,b,tree_pool,reserved,root); }
+  const bool identical_budget=budget&&budget->coarse_nq==source->nq&&budget->coarse_ncos==source->ncos;
+  if(budget&&workers>1&&!identical_budget){
+   // Budget mapping owns the bounded worker pool for each direct temperature.
+   // Keep the adaptive tree serial to avoid nested oversubscription and
+   // duplicate large per-temperature maps.
+   refine(*t,a,b,0,nullptr);
+  }else if(workers>1){ DynamicPool tree_pool(workers); std::atomic<int> reserved{i.direct_evaluations}; auto root=std::make_shared<ParallelInterval>(); refine_parallel(*t,a,b,tree_pool,reserved,root); }
   else refine(*t,a,b,0,pool.get());
   t->knots.push_back(b);i.knots=int(t->knots.size());*out=t.release();return PB11_STATUS_OK;
  }catch(const Failure&f){return f.status;}catch(...){return PB11_STATUS_EXCEPTION;}
