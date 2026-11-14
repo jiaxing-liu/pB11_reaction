@@ -11,14 +11,20 @@
 #include "fusion_products.h"
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
+#include <exception>
 #include <limits>
+#include <mutex>
 #include <stdexcept>
+#include <thread>
 #include <vector>
+#include "fusion_thermal_birth_internal.h"
 namespace {
 using R=long double;
 constexpr R c=299792458.L,c2=c*c,pi=3.141592653589793238462643383279502884L;
 constexpr double kev=1.602176634e-16,mev=1.602176634e-13;
+struct BudgetFailure { int status; };
 bool finite_value(double x){return std::isfinite(x);}
 struct Mapper {
  int n;std::vector<R> center,birth;
@@ -26,6 +32,7 @@ struct Mapper {
  Mapper(int cells,const double*e):n(cells),center(n),birth(7*n){
   for(int j=0;j<n;++j)center[j]=(R(e[j])+e[j+1])/2;
  }
+ explicit Mapper(const Mapper&prototype):n(prototype.n),center(prototype.center),birth(7*n){}
  void delta(int id,R e,R w){
   if(w==0)return;
   number[id]+=w;energy[id]+=w*e;
@@ -217,7 +224,7 @@ static int emit_budgeted_pb_source(double T,const fusion_thermal_birth_options_v
  const fusion_nuclear_mass_v1*products,const std::vector<CMNode>&cm,
  const std::vector<fusion_detail::QuadNode>&nodes,const std::vector<fusion_detail::QuadNode>&angular,
  const std::vector<double>&knots,Mapper&map,R&rate,R&ea,R&eb,R&max_shift,R&shell_shift,
- fusion_thermal_birth_budget_report_v1&report){
+ fusion_thermal_birth_budget_report_v1&report,int workers=1){
  const int ch=0;int st=0;R M=R(ma.mass_kg)+mb.mass_kg,mu=R(ma.mass_kg)*mb.mass_kg/M;
  R prefactor=std::sqrt(8/(pi*mu))/(R(T)*std::sqrt(R(T)));
  report.version=1;report.full_nq=o.nq;report.full_ncos=o.ncos;
@@ -265,20 +272,68 @@ static int emit_budgeted_pb_source(double T,const fusion_thermal_birth_options_v
    report.number_L1_bound=double(std::min(2.L,2*tailN[selected]/W));report.energy_L1_bound=double(std::min(2.L,2*tailE[selected]/U));
    report.reaction_weight_m3_s=double(W);report.product_energy_weight_J_m3_s=double(U);
   }
-  auto coarse=o;coarse.nq=policy.coarse_nq;coarse.ncos=policy.coarse_ncos;
-  const auto coarse_angular=fusion_detail::gauss_legendre(policy.coarse_ncos);
+ auto coarse=o;coarse.nq=policy.coarse_nq;coarse.ncos=policy.coarse_ncos;
+ const auto coarse_angular=fusion_detail::gauss_legendre(policy.coarse_ncos);
+ for(const auto&group:groups){
+  bool high=false,low=false;
+  for(std::size_t i=group.begin;i<group.end;++i){high|=parents[i].high;low|=!parents[i].high;}
+  if(high)++report.high_relative_nodes;
+  if(low)++report.low_relative_nodes;
+ }
+ struct GroupResult {std::unique_ptr<Mapper> map;R shell_shift=0;};
+ std::vector<GroupResult> results(groups.size());
+ auto process_group=[&](std::size_t index)->GroupResult{
+  const auto&group=groups[index];
+  bool high=false,low=false;
+  for(std::size_t i=group.begin;i<group.end;++i){high|=parents[i].high;low|=!parents[i].high;}
+  SourceWeights full_weights,low_weights;int local_status=0;
+  if(high){local_status=prepare_weights(ch,group.E,o,reaction,full_weights);if(local_status)throw BudgetFailure{local_status};}
+  if(low){local_status=prepare_weights(ch,group.E,coarse,reaction,low_weights);if(local_status)throw BudgetFailure{local_status};}
+  auto local=std::make_unique<Mapper>(map);R local_shell_shift=0;
+  for(std::size_t i=group.begin;i<group.end;++i){const auto&p=parents[i];
+   local_status=emit_products(ch,p.A,p.beta,p.w,p.high?o:coarse,reaction,products,
+      p.high?angular:coarse_angular,p.high?full_weights:low_weights,*local,local_shell_shift);
+   if(local_status)throw BudgetFailure{local_status};
+  }
+  return {std::move(local),local_shell_shift};
+ };
+ auto merge_group=[&](GroupResult&result){
+  if(!result.map)return;
+  for(int species=0;species<7;++species){
+   map.bn[species]+=result.map->bn[species];map.be[species]+=result.map->be[species];
+   map.an[species]+=result.map->an[species];map.ae[species]+=result.map->ae[species];
+   map.number[species]+=result.map->number[species];map.energy[species]+=result.map->energy[species];
+  }
+  for(std::size_t i=0;i<map.birth.size();++i)map.birth[i]+=result.map->birth[i];
+  shell_shift=std::max(shell_shift,result.shell_shift);
+ };
+ if(workers<=1||groups.size()<2){
   for(const auto&group:groups){
    bool high=false,low=false;
    for(std::size_t i=group.begin;i<group.end;++i){high|=parents[i].high;low|=!parents[i].high;}
    SourceWeights full_weights,low_weights;
-   if(high){++report.high_relative_nodes;st=prepare_weights(ch,group.E,o,reaction,full_weights);if(st)return st;}
-   if(low){++report.low_relative_nodes;st=prepare_weights(ch,group.E,coarse,reaction,low_weights);if(st)return st;}
+   if(high){st=prepare_weights(ch,group.E,o,reaction,full_weights);if(st)return st;}
+   if(low){st=prepare_weights(ch,group.E,coarse,reaction,low_weights);if(st)return st;}
    for(std::size_t i=group.begin;i<group.end;++i){const auto&p=parents[i];
     st=emit_products(ch,p.A,p.beta,p.w,p.high?o:coarse,reaction,products,
-      p.high?angular:coarse_angular,p.high?full_weights:low_weights,map,shell_shift);
+       p.high?angular:coarse_angular,p.high?full_weights:low_weights,map,shell_shift);
     if(st)return st;
    }
   }
+ }else{
+  const std::size_t count=std::min<std::size_t>(std::size_t(workers),groups.size());
+  std::atomic<std::size_t> next{0};std::mutex error_mutex;std::exception_ptr error;
+  std::vector<std::thread> pool;pool.reserve(count);
+  for(std::size_t worker=0;worker<count;++worker)pool.emplace_back([&]{
+   for(;;){std::size_t index=next.fetch_add(1,std::memory_order_relaxed);if(index>=groups.size())break;
+    try{results[index]=process_group(index);}
+    catch(...){std::lock_guard<std::mutex>lock(error_mutex);if(!error)error=std::current_exception();}
+   }
+  });
+  for(auto&thread:pool)thread.join();
+  if(error)std::rethrow_exception(error);
+  for(auto&result:results)merge_group(result);
+ }
  report.mixed=report.low_pairs!=0;
  for(double v:{report.number_L1_bound,report.energy_L1_bound,report.reaction_weight_m3_s,
    report.product_energy_weight_J_m3_s})if(!std::isfinite(v))return PB11_STATUS_NUMERICAL_FAILURE;
@@ -288,7 +343,7 @@ static int emit_budgeted_pb_source(double T,const fusion_thermal_birth_options_v
 static int pair_birth_impl(int ch,double Ta,double Tb,int correlation_order,const fusion_thermal_birth_options_v1*op,
  int n,const double*edges,double*birth,fusion_thermal_birth_v1*out,
  const fusion_thermal_birth_budget_policy_v1*budget=nullptr,
- fusion_thermal_birth_budget_report_v1*budget_report=nullptr){
+ fusion_thermal_birth_budget_report_v1*budget_report=nullptr,int budget_workers=1){
  double T=Ta;
  if(budget_report)*budget_report={};
  if(out)*out={};
@@ -356,7 +411,7 @@ static int pair_birth_impl(int ch,double Ta,double Tb,int correlation_order,cons
   fusion_thermal_birth_budget_report_v1 local_budget{};
   if(budget){
    st=emit_budgeted_pb_source(T,o,*budget,reaction,ma,mb,products,cm,nodes,angular,knots,
-    map,rate,ea,eb,max_shift,shell_shift,local_budget);if(st)return st;
+    map,rate,ea,eb,max_shift,shell_shift,local_budget,budget_workers);if(st)return st;
   }else{
   for(std::size_t interval=1;interval<knots.size();++interval){
    R mid=(R(knots[interval])+knots[interval-1])/2,h=(R(knots[interval])-knots[interval-1])/2;
@@ -405,7 +460,26 @@ static int pair_birth_impl(int ch,double Ta,double Tb,int correlation_order,cons
   st=finish_source(map,n,reaction,rate,ea,eb,result,birth,out);
   if(st==PB11_STATUS_OK&&budget_report)*budget_report=local_budget;
   return st;
- }catch(...){return PB11_STATUS_EXCEPTION;}
+ }catch(const BudgetFailure&failure){return failure.status;}
+ catch(...){return PB11_STATUS_EXCEPTION;}
+}
+
+namespace fusion_detail {
+int pb_thermal_birth_budget_grid_parallel(
+    double T, const fusion_thermal_birth_options_v1 *options,
+    const fusion_thermal_birth_budget_policy_v1 *policy, int cells,
+    const double *edges, double *birth, fusion_thermal_birth_v1 *out,
+    fusion_thermal_birth_budget_report_v1 *report, int workers) {
+  if (workers < 1 || workers > 32) return PB11_STATUS_INVALID_ARGUMENT;
+  if (!report || !out || !birth || !policy)
+    return PB11_STATUS_NULL_OUTPUT;
+  *report = {};
+  *out = {};
+  if (cells > 0 && cells <= 100000)
+    std::fill(birth, birth + 7 * cells, 0.0);
+  return pair_birth_impl(0, T, T, 4, options, cells, edges, birth, out,
+                         policy, report, workers);
+}
 }
 
 extern "C" int fusion_c_thermal_birth_grid(int ch,double T,const fusion_thermal_birth_options_v1*op,
