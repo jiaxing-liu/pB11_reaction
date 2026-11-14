@@ -10,6 +10,7 @@ struct QuadNode {
 };
 
 std::vector<QuadNode> gauss_legendre(int n);
+const std::vector<QuadNode>& gauss_legendre_cached(int n);
 
 struct AlphaEvent {
     double energy_J[3];

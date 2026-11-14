@@ -13,3 +13,8 @@ a nonzero status; no partial table is published.
 The serial v1 constructors and their ABI remain unchanged. Parallelism only
 changes construction time and does not alter source quadrature, tolerances,
 knots, cache identity, or table evaluation behavior.
+
+The internal Gauss-Legendre node cache reuses the exact binary64 nodes for a
+given order across independent source evaluations. It is protected for
+concurrent constructors and does not change quadrature order, weights, source
+accumulation order, or serialized table contents.

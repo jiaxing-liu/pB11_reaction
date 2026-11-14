@@ -4,6 +4,8 @@
 #include <array>
 #include <cmath>
 #include <complex>
+#include <memory>
+#include <mutex>
 #include <stdexcept>
 #include <vector>
 
@@ -28,7 +30,7 @@ double norm(const std::array<C, 5> &a) {
 
 } // namespace
 
-std::vector<QuadNode> gauss_legendre(int n) {
+std::vector<QuadNode> compute_gauss_legendre(int n) {
     if (n < 1) throw std::invalid_argument("Gauss-Legendre order must be positive");
 
     std::vector<QuadNode> a(n);
@@ -74,6 +76,22 @@ std::vector<QuadNode> gauss_legendre(int n) {
     return a;
 }
 
+const std::vector<QuadNode>& gauss_legendre_cached(int n) {
+    if (n < 1 || n > 1024)
+        throw std::invalid_argument("Gauss-Legendre order must be positive");
+    static std::mutex mutex;
+    static std::array<std::shared_ptr<const std::vector<QuadNode>>, 1025> cache;
+    std::lock_guard<std::mutex> lock(mutex);
+    auto& entry = cache[static_cast<std::size_t>(n)];
+    if (!entry)
+        entry = std::make_shared<const std::vector<QuadNode>>(compute_gauss_legendre(n));
+    return *entry;
+}
+
+std::vector<QuadNode> gauss_legendre(int n) {
+    return gauss_legendre_cached(n);
+}
+
 int alpha_events(int mode, int policy, double A, double cutoff, double k,
                  double phase, int nq, int ncos, AlphaEvents &out) {
     out = {};
@@ -88,8 +106,8 @@ int alpha_events(int mode, int policy, double A, double cutoff, double k,
         return PB11_STATUS_OUT_OF_RANGE;
 
     try {
-        const auto qnodes = gauss_legendre(nq);
-        const auto cnodes = gauss_legendre(ncos);
+        const auto& qnodes = gauss_legendre_cached(nq);
+        const auto& cnodes = gauss_legendre_cached(ncos);
         std::vector<AmplitudeEvent> events;
         events.reserve(nq * ncos);
         long double n1 = 0, n3 = 0;

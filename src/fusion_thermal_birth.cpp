@@ -73,7 +73,7 @@ struct Mapper {
 };
 struct CMNode {R kinetic,weight;};
 std::vector<CMNode> cm_nodes(double T,const fusion_thermal_birth_options_v1&o){
- const auto g=fusion_detail::gauss_legendre(o.cm_order);
+ const auto& g=fusion_detail::gauss_legendre_cached(o.cm_order);
  std::vector<R> knots{0};R upper=std::sqrt(R(o.cm_max_kT));
  for(R v:{.25L,.5L,1.L,2.L,3.L,4.L,6.L,8.L})if(v<upper)knots.push_back(v);
  knots.push_back(upper);std::vector<CMNode> result;
@@ -273,7 +273,7 @@ static int emit_budgeted_pb_source(double T,const fusion_thermal_birth_options_v
    report.reaction_weight_m3_s=double(W);report.product_energy_weight_J_m3_s=double(U);
   }
  auto coarse=o;coarse.nq=policy.coarse_nq;coarse.ncos=policy.coarse_ncos;
- const auto coarse_angular=fusion_detail::gauss_legendre(policy.coarse_ncos);
+ const auto& coarse_angular=fusion_detail::gauss_legendre_cached(policy.coarse_ncos);
  for(const auto&group:groups){
   bool high=false,low=false;
   for(std::size_t i=group.begin;i<group.end;++i){high|=parents[i].high;low|=!parents[i].high;}
@@ -399,8 +399,8 @@ static int pair_birth_impl(int ch,double Ta,double Tb,int correlation_order,cons
   }
   st=fusion_detail::thermal_parent_preflight(ch,o.relative_max_J,max_cm,ma.mass_kg,mb.mass_kg,
     reaction.q_J,o.ground_state_q_J);if(st)return st;
-  auto cm=cm_nodes(cm_temperature,o);auto nodes=fusion_detail::gauss_legendre(o.relative_order);
-  auto angular=fusion_detail::gauss_legendre(o.ncos);auto knots=relative_knots(T,o.relative_max_J,ch);
+  auto cm=cm_nodes(cm_temperature,o);const auto& nodes=fusion_detail::gauss_legendre_cached(o.relative_order);
+  const auto& angular=fusion_detail::gauss_legendre_cached(o.ncos);auto knots=relative_knots(T,o.relative_max_J,ch);
   auto directions=correlated?fusion_detail::gauss_legendre(correlation_order):
     std::vector<fusion_detail::QuadNode>{{0,2}};
   Mapper map(n,edges);fusion_thermal_birth_v1 result{};
@@ -554,7 +554,7 @@ extern "C" int fusion_c_beam_birth_grid(int ch,int slot,double projectile_E,doub
    return fusion_c_reaction_parent(ch,FUSION_REACTANT_CLASSICAL_BUDGET,slot?pt:pp,slot?pp:pt,&par);
   };
   Mapper map(n,edges);fusion_beam_birth_v1 result{};
-  auto angular=fusion_detail::gauss_legendre(o.ncos);
+  const auto& angular=fusion_detail::gauss_legendre_cached(o.ncos);
   R rate=0,ea=0,eb=0,max_shift=0,shell_shift=0,relative_probability=0,retained_probability=0,omitted_probability=0;
   auto contribute=[&](R E,R w,R cosine,R weight,const SourceWeights&weights)->int{
    if(weight==0)return PB11_STATUS_OK;
@@ -591,7 +591,8 @@ extern "C" int fusion_c_beam_birth_grid(int ch,int slot,double projectile_E,doub
     if(E>0&&E<o.relative_max_J)knots.push_back(double(E));
    }
    std::sort(knots.begin(),knots.end());knots.erase(std::unique(knots.begin(),knots.end()),knots.end());
-   auto nodes=fusion_detail::gauss_legendre(o.relative_order),polar=fusion_detail::gauss_legendre(o.cm_order);
+   const auto& nodes=fusion_detail::gauss_legendre_cached(o.relative_order);
+   const auto& polar=fusion_detail::gauss_legendre_cached(o.cm_order);
    // At fixed w, the classical parent invariant grows with decreasing cosine;
    // wmax and cosine=-1 bound the retained domain, including angular tails.
    fusion_reaction_parent_v1 maximum{};
