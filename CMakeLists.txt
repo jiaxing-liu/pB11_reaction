@@ -891,6 +891,12 @@ if(BUILD_TESTING)
     target_link_libraries(test_fusion_prompt_orbit PRIVATE pb11::pb11)
     add_test(NAME fusion_prompt_orbit_tests COMMAND test_fusion_prompt_orbit)
 
+    add_executable(test_fusion_exl50u_lcfs_orbit
+        tests/test_fusion_exl50u_lcfs_orbit.cpp)
+    target_link_libraries(test_fusion_exl50u_lcfs_orbit PRIVATE pb11::pb11)
+    add_test(NAME fusion_exl50u_lcfs_orbit_tests
+        COMMAND test_fusion_exl50u_lcfs_orbit)
+
     find_package(Threads REQUIRED)
     add_executable(test_fusion_coupled_firstcall tests/test_fusion_coupled_firstcall.cpp)
     target_link_libraries(test_fusion_coupled_firstcall PRIVATE pb11::pb11 Threads::Threads)
