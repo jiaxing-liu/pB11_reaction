@@ -116,7 +116,6 @@ int coupled_trial(double dt,const fusion_coupled_thermal_options_v1*op,
  if(thermal_burn_substeps<0)thermal_burn_substeps=thermal_burn_substeps_from_environment();
  const int fast_source_substeps=fast_source_substeps_from_environment();
  trial_stage("begin");
- if(fast_source_substeps<1||fast_source_substeps>64)return BAD;
  if(accuracy)*accuracy={};
  fusion_coupled_source_accuracy_v1 source_accuracy{};
  if(packet_meta)*packet_meta={};
@@ -133,6 +132,7 @@ int coupled_trial(double dt,const fusion_coupled_thermal_options_v1*op,
  if(new_thermal)std::fill(new_thermal,new_thermal+6,0.);
  if(n>0&&n<=100000){if(new_s)std::fill(new_s,new_s+6*n,0.);if(new_t)std::fill(new_t,new_t+6*n,0.);}
  if(thermal_burn_substeps<1||thermal_burn_substeps>64)return BAD;
+ if(fast_source_substeps<1||fast_source_substeps>64)return BAD;
  if((require_accuracy&&!accuracy)||(require_packets&&(!packet_output||!packet_meta))||(require_policy&&!outside_direct)||(require_floor&&!floor_ledger)||!out||!new_thermal||!new_s||!new_t||(require_diagnostics&&!diagnostics)||(require_usage&&!usage))return PB11_STATUS_NULL_OUTPUT;
  if(table_policy!=FUSION_BEAM_TABLE_STRICT&&table_policy!=FUSION_BEAM_TABLE_DIRECT_OUTSIDE)return BAD;
  if(!op||!edges||!thermal||!charge2||!logs||!old_s||!old_t||!external||!escape||n<1||n>100000||ninert<0||ninert>32||(ninert&&!inert)||(table_mode&&!tables))return BAD;
@@ -357,11 +357,16 @@ int coupled_trial(double dt,const fusion_coupled_thermal_options_v1*op,
     std::vector<double> afterFast(6*n),loss(links.size());fusion_target_network_v1 debit{};
     st=fusion_c_target_network_trial_substepped(fast_source_substeps,6*n,6,int(links.size()),dt,fast_energy.data(),fast_initial.data(),trialNi,targetU,links.data(),afterFast.data(),afterN,afterU,loss.data(),&debit);if(st)return st;
     trial_stage("fast_network_done");
-    // Use the same hazard denominator for S and T, avoiding loss of a small
-    // component when a summed inventory rounds or the other component dominates.
-    std::vector<R> hazard(6*n,0);for(size_t e=0;e<links.size();++e)hazard[links[e].fast_index]+=R(dt)*links[e].reactivity_m3_s*afterN[links[e].target_index];
+    // The target-network solve advances the combined fast inventory.  Preserve
+    // the S/T split by the exact returned survival ratio for each fast bin.
+    // Reconstructing it from one full-step hazard is not equivalent when the
+    // target solve is substepped and would leave the component sum inconsistent
+    // with `afterFast` at the accepted-state accounting boundary.
     surviving_s.resize(6*n);surviving_t.resize(6*n);
-    for(int k=0;k<6*n;++k){if(!put(R(old_s[k])/(1+hazard[k]),surviving_s[k])||!put(R(old_t[k])/(1+hazard[k]),surviving_t[k]))return NUM;
+    for(int k=0;k<6*n;++k){
+     const R initial=R(fast_initial[k]),final=R(afterFast[k]);
+     const R ratio=initial>0?final/initial:0;
+     if(!put(R(old_s[k])*ratio,surviving_s[k])||!put(R(old_t[k])*ratio,surviving_t[k]))return NUM;
      R round=16*std::numeric_limits<double>::epsilon()*(R(old_s[k])+old_t[k]+afterFast[k]);
      if(!close({R(surviving_s[k]),R(surviving_t[k]),-R(afterFast[k])},round))return NUM;
     }

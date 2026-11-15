@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
@@ -602,6 +603,44 @@ void test_fast_dt_accounting_and_shared_components() {
                 inputs.old_t == old_t && inputs.external_birth == old_external &&
                 inputs.escape == old_escape,
             "fast DT trial leaves all input populations unchanged");
+}
+
+void test_opt_in_fast_source_substeps() {
+    Inputs inputs;
+    inputs.fast_options = make_fast_options({{0, 0, 0, 1, 0}});
+    const double dt = 1.0e-4;
+    const std::vector<double> old_s = inputs.old_s;
+    const std::vector<double> old_t = inputs.old_t;
+
+    unsetenv("BALDUR_FUSION_FAST_SOURCE_SUBSTEPS");
+    Trial baseline = make_trial(inputs);
+    require(call_fast(inputs, dt, baseline) == PB11_STATUS_OK,
+            "default fast-source trial returns OK");
+    require_finite_trial(baseline, "default fast-source trial");
+
+    Trial substepped = make_trial(inputs);
+    require(setenv("BALDUR_FUSION_FAST_SOURCE_SUBSTEPS", "2", 1) == 0,
+            "set fast-source substep option");
+    const int substep_status = call_fast(inputs, dt, substepped);
+    require(substep_status == PB11_STATUS_OK,
+            "two-substep fast-source trial returns OK (status=" +
+                std::to_string(substep_status) + ")");
+    unsetenv("BALDUR_FUSION_FAST_SOURCE_SUBSTEPS");
+    require_finite_trial(substepped, "two-substep fast-source trial");
+    require(substepped.result.ledger.events_m3[FUSION_DT_ALPHAN] > 0.0,
+            "two-substep fast-source trial keeps DT events");
+    require(substepped.result.ledger.fast_consumed_number_m3[FUSION_DEUTERON] > 0.0,
+            "two-substep fast-source trial keeps explicit fast debit");
+    require(inputs.old_s == old_s && inputs.old_t == old_t,
+            "fast-source substep trial leaves caller populations unchanged");
+
+    Trial invalid = make_trial(inputs);
+    require(setenv("BALDUR_FUSION_FAST_SOURCE_SUBSTEPS", "65", 1) == 0,
+            "set invalid fast-source substep option");
+    require(call_fast(inputs, dt, invalid) != PB11_STATUS_OK,
+            "out-of-range fast-source substeps reject");
+    unsetenv("BALDUR_FUSION_FAST_SOURCE_SUBSTEPS");
+    require_cleared(invalid, "invalid fast-source substeps");
 }
 
 void test_fast_pb_floor_trial_accounting() {
@@ -1348,6 +1387,7 @@ int main() {
         test_explicit_full_source_tables();
         test_diagnosed_fast_interfaces();
         test_fast_dt_accounting_and_shared_components();
+        test_opt_in_fast_source_substeps();
         test_fast_pb_floor_trial_accounting();
         test_all_fast_disabled_exact_legacy_parity();
         test_invalid_fast_options_clear_outputs();
