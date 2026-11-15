@@ -34,6 +34,14 @@ bool trial_timing_enabled(){
  }();
  return enabled;
 }
+int thermal_burn_substeps_from_environment(){
+ const char*v=std::getenv("BALDUR_FUSION_THERMAL_BURN_SUBSTEPS");
+ if(!v||!*v)return 1;
+ char*end=nullptr;
+ const long value=std::strtol(v,&end,10);
+ if(end==v||*end!='\0'||value<1||value>64)return 0;
+ return static_cast<int>(value);
+}
 void trial_stage(const char*name){
  if(trial_timing_enabled()){std::fprintf(stdout,"FUSION_CXX_STAGE %s\n",name);std::fflush(stdout);}
 }
@@ -95,7 +103,9 @@ int coupled_trial(double dt,const fusion_coupled_thermal_options_v1*op,
  int table_policy=0,uint64_t*outside_direct=nullptr,bool require_policy=false,
  double*packet_output=nullptr,fusion_birth_packets_v1*packet_meta=nullptr,bool require_packets=false,
  const fusion_thermal_birth_budget_policy_v1*pb_policy=nullptr,
- fusion_coupled_source_accuracy_v1*accuracy=nullptr,bool require_accuracy=false){
+ fusion_coupled_source_accuracy_v1*accuracy=nullptr,bool require_accuracy=false,
+ int thermal_burn_substeps=-1){
+ if(thermal_burn_substeps<0)thermal_burn_substeps=thermal_burn_substeps_from_environment();
  trial_stage("begin");
  if(accuracy)*accuracy={};
  fusion_coupled_source_accuracy_v1 source_accuracy{};
@@ -112,6 +122,7 @@ int coupled_trial(double dt,const fusion_coupled_thermal_options_v1*op,
  fusion_handoff_diagnostics_v1 observation{};
  if(new_thermal)std::fill(new_thermal,new_thermal+6,0.);
  if(n>0&&n<=100000){if(new_s)std::fill(new_s,new_s+6*n,0.);if(new_t)std::fill(new_t,new_t+6*n,0.);}
+ if(thermal_burn_substeps<1||thermal_burn_substeps>64)return BAD;
  if((require_accuracy&&!accuracy)||(require_packets&&(!packet_output||!packet_meta))||(require_policy&&!outside_direct)||(require_floor&&!floor_ledger)||!out||!new_thermal||!new_s||!new_t||(require_diagnostics&&!diagnostics)||(require_usage&&!usage))return PB11_STATUS_NULL_OUTPUT;
  if(table_policy!=FUSION_BEAM_TABLE_STRICT&&table_policy!=FUSION_BEAM_TABLE_DIRECT_OUTSIDE)return BAD;
  if(!op||!edges||!thermal||!charge2||!logs||!old_s||!old_t||!external||!escape||n<1||n>100000||ninert<0||ninert>32||(ninert&&!inert)||(table_mode&&!tables))return BAD;
@@ -206,7 +217,13 @@ int coupled_trial(double dt,const fusion_coupled_thermal_options_v1*op,
    if(rates[ch]>0){mean_a[ch]=r.reactant_energy_moment_J_m3_s[0]/rates[ch];mean_b[ch]=r.reactant_energy_moment_J_m3_s[1]/rates[ch];}
   }
   trial_stage("thermal_sources_done");
-  fusion_thermal_burn_v1 burn{};st=fusion_c_thermal_burn_trial(dt,thermal,oldUi,rates,mean_a,mean_b,trialNi,trialUi,&burn);if(st)return st;
+  fusion_thermal_burn_v1 burn{};
+  if(thermal_burn_substeps==1){
+   st=fusion_c_thermal_burn_trial(dt,thermal,oldUi,rates,mean_a,mean_b,trialNi,trialUi,&burn);
+  }else{
+   st=fusion_c_thermal_burn_trial_substepped(thermal_burn_substeps,dt,thermal,oldUi,rates,mean_a,mean_b,trialNi,trialUi,&burn);
+  }
+  if(st)return st;
   R ionU=Ui,electronU=Ue;Npool=Ninert;for(int i=0;i<6;++i){l.thermal_consumed_number_m3[i]=burn.reactant_removed_m3[i];l.thermal_consumed_energy_J_m3[i]=burn.reactant_removed_energy_J_m3[i];ionU-=burn.reactant_removed_energy_J_m3[i];Npool+=trialNi[i];}
   if(ionU<=0||Npool<=0||!put(ionU/(1.5L*Npool),Ti)||Ti<=0)return NUM;
   // Old kinetic components are consumed before nuclear/external births enter FP.

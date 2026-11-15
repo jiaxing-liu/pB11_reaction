@@ -108,6 +108,12 @@ int fusion_c_coupled_numerical_increment(const fusion_source_ledger_v1 *ledger,
  * Residual checks include explicit double-roundoff allowance from the actual
  * stored thermal and kinetic inventories, not a unit-sized absolute floor.
  * outputs clear on failure for valid dimensions; accepted inputs unchanged.
+ * For development source-integration experiments only, setting
+ * BALDUR_FUSION_THERMAL_BURN_SUBSTEPS to an integer 2..64 repeats the frozen-
+ * coefficient thermal-burn solve inside each coupled trial. The default is 1;
+ * Coulomb, transport, floor, fast-birth, handoff and outer host operators are
+ * not substepped, so this opt-in does not by itself establish full coupled
+ * convergence or change the production default.
  */
 int fusion_c_coupled_thermal_trial(double dt_s,
  const fusion_coupled_thermal_options_v1 *options,int cells,const double *edges_J,

@@ -10,6 +10,8 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdlib>
+#include <iomanip>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
@@ -579,6 +581,50 @@ void test_no_reaction_no_fast_is_identity() {
                 inputs.electron_energy_J_m3 == old_electron &&
                 inputs.ion_energy_J_m3 == old_ion,
             "no-reaction trial leaves inputs unchanged");
+}
+
+void test_opt_in_thermal_burn_substeps() {
+    Inputs inputs;
+    inputs.options = make_options(Channels{{0, 0, 0, 1, 0}});
+    const double dt = 1.0e-4;
+    Trial baseline = make_trial(inputs);
+    unsetenv("BALDUR_FUSION_THERMAL_BURN_SUBSTEPS");
+    require(call_trial(inputs, dt, baseline) == PB11_STATUS_OK,
+            "default coupled trial remains available");
+
+    Trial substepped = make_trial(inputs);
+    require(setenv("BALDUR_FUSION_THERMAL_BURN_SUBSTEPS", "2", 1) == 0,
+            "set coupled thermal-burn substep option");
+    require(call_trial(inputs, dt, substepped) == PB11_STATUS_OK,
+            "two-substep coupled trial returns OK");
+    unsetenv("BALDUR_FUSION_THERMAL_BURN_SUBSTEPS");
+    require_finite_result(substepped, "two-substep coupled trial");
+    require(substepped.result.ledger.events_m3[FUSION_DT_ALPHAN] > 0.0,
+            "two-substep coupled trial keeps DT event ledger");
+    require(substepped.result.ledger.events_m3[FUSION_DT_ALPHAN] !=
+                baseline.result.ledger.events_m3[FUSION_DT_ALPHAN],
+            "two-substep coupled trial changes the frozen-source event estimate");
+    require(substepped.thermal_number[FUSION_DEUTERON] <
+                inputs.thermal_number[FUSION_DEUTERON] &&
+                substepped.thermal_number[FUSION_TRITON] <
+                    inputs.thermal_number[FUSION_TRITON],
+            "two-substep coupled trial depletes both DT reactants");
+    require(std::abs(substepped.result.energy_residual_J_m3) <
+                1.0e-8 * std::max(1.0, std::abs(baseline.result.energy_residual_J_m3) + 1.0),
+            "two-substep coupled trial keeps bounded energy residual");
+
+    Trial invalid = make_trial(inputs);
+    require(setenv("BALDUR_FUSION_THERMAL_BURN_SUBSTEPS", "65", 1) == 0,
+            "set invalid coupled thermal-burn substep option");
+    require(call_trial(inputs, dt, invalid) != PB11_STATUS_OK,
+            "out-of-range coupled thermal-burn substeps reject");
+    unsetenv("BALDUR_FUSION_THERMAL_BURN_SUBSTEPS");
+    require_outputs_cleared(invalid, "invalid coupled thermal-burn substeps");
+    std::cout << std::setprecision(17)
+              << "INFO: coupled DT event default="
+              << baseline.result.ledger.events_m3[FUSION_DT_ALPHAN]
+              << " substeps2="
+              << substepped.result.ledger.events_m3[FUSION_DT_ALPHAN] << '\n';
 }
 
 void test_dt_burn_slowing_accounting_and_repeatability() {
@@ -1338,6 +1384,7 @@ int main() {
     try {
         test_explicit_effective_charge_policy();
         test_no_reaction_no_fast_is_identity();
+        test_opt_in_thermal_burn_substeps();
         test_dt_burn_slowing_accounting_and_repeatability();
         test_inert_heat_is_separate_and_closes();
         test_mixed_pool_handoff_uses_self_consistent_target();
