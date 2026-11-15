@@ -1,0 +1,10 @@
+{
+  "archive_id": "D2147",
+  "date": "2026-11-16",
+  "pb11_branch": "feature/exl50u-fusion-library",
+  "pb11_head": "a724bdcd9ad715819670b1c20a495f0424aba1e8",
+  "kernel_identity": "76aefa319360952cb691d32f2d5a08dd9719a3330e9679818cdb47dcaba96182",
+  "full_ctest_log_sha256": "68a6973a45b383e048ee8808c1cacde0b34f497b7937a48835f926b901fd5862",
+  "focused_test": "fusion_coupled_fast_tests",
+  "focused_status": "PASS"
+}

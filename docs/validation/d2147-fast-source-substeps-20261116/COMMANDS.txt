@@ -1,0 +1,4 @@
+# D2147 pB11 fast-source substep fix
+TMPDIR=/home/jxliu/data/tmp-work cmake --build build-head-boost185 --target test_fusion_coupled_fast -j4
+ctest --test-dir build-head-boost185 -R fusion_coupled_fast_tests --output-on-failure
+ctest --test-dir build-head-boost185 --output-on-failure

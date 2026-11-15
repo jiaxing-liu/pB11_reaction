@@ -1,0 +1,13 @@
+{
+  "id": "D2147",
+  "date": "2026-11-16",
+  "scope": "fast-source substep conservation and rollback fix",
+  "pb11_head": "a724bdcd9ad715819670b1c20a495f0424aba1e8",
+  "kernel_identity": "76aefa319360952cb691d32f2d5a08dd9719a3330e9679818cdb47dcaba96182",
+  "focused_test": "fusion_coupled_fast_tests",
+  "focused_passed": true,
+  "full_ctest_passed": "99/99",
+  "full_ctest_seconds": 52.02,
+  "production_default_changed": false,
+  "m6_convergence_closed": false
+}
