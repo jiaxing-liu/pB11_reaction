@@ -42,6 +42,14 @@ int thermal_burn_substeps_from_environment(){
  if(end==v||*end!='\0'||value<1||value>64)return 0;
  return static_cast<int>(value);
 }
+int fast_source_substeps_from_environment(){
+ const char*v=std::getenv("BALDUR_FUSION_FAST_SOURCE_SUBSTEPS");
+ if(!v||!*v)return 1;
+ char*end=nullptr;
+ const long value=std::strtol(v,&end,10);
+ if(end==v||*end!='\0'||value<1||value>64)return 0;
+ return static_cast<int>(value);
+}
 void trial_stage(const char*name){
  if(trial_timing_enabled()){std::fprintf(stdout,"FUSION_CXX_STAGE %s\n",name);std::fflush(stdout);}
 }
@@ -106,7 +114,9 @@ int coupled_trial(double dt,const fusion_coupled_thermal_options_v1*op,
  fusion_coupled_source_accuracy_v1*accuracy=nullptr,bool require_accuracy=false,
  int thermal_burn_substeps=-1){
  if(thermal_burn_substeps<0)thermal_burn_substeps=thermal_burn_substeps_from_environment();
+ const int fast_source_substeps=fast_source_substeps_from_environment();
  trial_stage("begin");
+ if(fast_source_substeps<1||fast_source_substeps>64)return BAD;
  if(accuracy)*accuracy={};
  fusion_coupled_source_accuracy_v1 source_accuracy{};
  if(packet_meta)*packet_meta={};
@@ -345,7 +355,7 @@ int coupled_trial(double dt,const fusion_coupled_thermal_options_v1*op,
     double targetU[6]{},afterN[6]{},afterU[6]{};
     for(int i=0;i<6;++i)if(!put(1.5L*fastTi*trialNi[i],targetU[i]))return NUM;
     std::vector<double> afterFast(6*n),loss(links.size());fusion_target_network_v1 debit{};
-    st=fusion_c_target_network_trial(6*n,6,int(links.size()),dt,fast_energy.data(),fast_initial.data(),trialNi,targetU,links.data(),afterFast.data(),afterN,afterU,loss.data(),&debit);if(st)return st;
+    st=fusion_c_target_network_trial_substepped(fast_source_substeps,6*n,6,int(links.size()),dt,fast_energy.data(),fast_initial.data(),trialNi,targetU,links.data(),afterFast.data(),afterN,afterU,loss.data(),&debit);if(st)return st;
     trial_stage("fast_network_done");
     // Use the same hazard denominator for S and T, avoiding loss of a small
     // component when a summed inventory rounds or the other component dominates.

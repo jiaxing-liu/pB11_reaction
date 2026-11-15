@@ -35,6 +35,18 @@ int fusion_c_target_network_trial(int nfast,int ntarget,int nedge,double dt_s,
  const fusion_target_network_edge_v1 *edges,double *trial_fast_m3,
  double *trial_target_m3,double *trial_target_energy_J_m3,
  double *edge_reactions_m3,fusion_target_network_v1 *out);
+/* Development-only repeated frozen-coefficient target-network trial.  It
+ * carries fast and target number/energy state between positive substeps,
+ * accumulates per-edge events and ledgers, and leaves the default one-step
+ * API unchanged.  This is still a first-order frozen-coefficient operator;
+ * it does not substep birth-spectrum quadrature, Coulomb transport, floors,
+ * handoff, or host operators.  substeps must be 1..64. */
+int fusion_c_target_network_trial_substepped(int substeps,int nfast,int ntarget,
+ int nedge,double dt_s,const double *fast_energy_J,const double *old_fast_m3,
+ const double *target_number_m3,const double *target_energy_J_m3,
+ const fusion_target_network_edge_v1 *edges,double *trial_fast_m3,
+ double *trial_target_m3,double *trial_target_energy_J_m3,
+ double *edge_reactions_m3,fusion_target_network_v1 *out);
 #ifdef __cplusplus
 }
 #endif

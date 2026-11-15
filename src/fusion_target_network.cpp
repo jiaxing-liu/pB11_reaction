@@ -92,3 +92,41 @@ extern "C" int fusion_c_target_network_trial(int nf,int nt,int ne,double dt,
   result.iterations=iteration;std::copy(newf.begin(),newf.end(),next);std::copy(bn.begin(),bn.begin()+nt,nextB);std::copy(un.begin(),un.begin()+nt,nextU);if(ne)std::copy(loss.begin(),loss.end(),events);*out=result;return PB11_STATUS_OK;
  }catch(...){return PB11_STATUS_EXCEPTION;}
 }
+
+extern "C" int fusion_c_target_network_trial_substepped(
+ int substeps,int nf,int nt,int ne,double dt,const double*energy,const double*old,
+ const double*B,const double*U,const fusion_target_network_edge_v1*edges,
+ double*next,double*nextB,double*nextU,double*events,fusion_target_network_v1*out){
+ if(out)*out={};
+ if(fastdim(nf)&&next)std::fill(next,next+nf,0.);
+ if(targetdim(nt)){if(nextB)std::fill(nextB,nextB+nt,0.);if(nextU)std::fill(nextU,nextU+nt,0.);}
+ if(edgedim(ne)&&events)std::fill(events,events+ne,0.);
+ if(substeps<1||substeps>64)return PB11_STATUS_INVALID_ARGUMENT;
+ if(substeps==1)return fusion_c_target_network_trial(nf,nt,ne,dt,energy,old,B,U,edges,next,nextB,nextU,events,out);
+ if(!out||!next||!nextB||!nextU||(ne&&!events))return PB11_STATUS_NULL_OUTPUT;
+ if(!fastdim(nf)||!targetdim(nt)||!edgedim(ne)||!energy||!old||!B||!U||(ne&&!edges)||!std::isfinite(dt)||dt<=0)return PB11_STATUS_INVALID_ARGUMENT;
+ try{
+  std::vector<double> current_fast(old,old+nf),current_B(B,B+nt),current_U(U,U+nt);
+  std::vector<double> step_fast(nf),step_B(nt),step_U(nt),step_events(ne);
+  fusion_target_network_v1 step{};const double h=dt/static_cast<double>(substeps);
+  for(int s=0;s<substeps;++s){
+   const int status=fusion_c_target_network_trial(nf,nt,ne,h,energy,current_fast.data(),
+      current_B.data(),current_U.data(),edges,step_fast.data(),step_B.data(),step_U.data(),
+      step_events.data(),&step);
+   if(status!=PB11_STATUS_OK){std::fill(next,next+nf,0.);std::fill(nextB,nextB+nt,0.);std::fill(nextU,nextU+nt,0.);if(ne)std::fill(events,events+ne,0.);*out={};return status;}
+   for(int i=0;i<ne;++i)events[i]+=step_events[i];
+   out->reactions_m3+=step.reactions_m3;
+   out->removed_fast_energy_J_m3+=step.removed_fast_energy_J_m3;
+   out->removed_target_energy_J_m3+=step.removed_target_energy_J_m3;
+   out->max_fast_number_relative_residual=std::max(out->max_fast_number_relative_residual,step.max_fast_number_relative_residual);
+   out->max_target_number_relative_residual=std::max(out->max_target_number_relative_residual,step.max_target_number_relative_residual);
+   out->max_target_energy_relative_residual=std::max(out->max_target_energy_relative_residual,step.max_target_energy_relative_residual);
+   out->iterations=std::max(out->iterations,step.iterations);
+   current_fast.swap(step_fast);current_B.swap(step_B);current_U.swap(step_U);
+  }
+  std::copy(current_fast.begin(),current_fast.end(),next);
+  std::copy(current_B.begin(),current_B.end(),nextB);
+  std::copy(current_U.begin(),current_U.end(),nextU);
+  return PB11_STATUS_OK;
+ }catch(...){std::fill(next,next+nf,0.);std::fill(nextB,nextB+nt,0.);std::fill(nextU,nextU+nt,0.);if(ne)std::fill(events,events+ne,0.);*out={};return PB11_STATUS_EXCEPTION;}
+}

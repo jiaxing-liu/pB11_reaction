@@ -114,6 +114,11 @@ int fusion_c_coupled_numerical_increment(const fusion_source_ledger_v1 *ledger,
  * Coulomb, transport, floor, fast-birth, handoff and outer host operators are
  * not substepped, so this opt-in does not by itself establish full coupled
  * convergence or change the production default.
+ * For a separate development source-integration experiment,
+ * BALDUR_FUSION_FAST_SOURCE_SUBSTEPS=2..64 repeats only the frozen-coefficient
+ * target-network depletion and carries fast/target number-energy state between
+ * substeps. Birth-spectrum quadrature, Coulomb, transport, floors, handoff and
+ * outer host operators remain unsplit; the default is 1.
  */
 int fusion_c_coupled_thermal_trial(double dt_s,
  const fusion_coupled_thermal_options_v1 *options,int cells,const double *edges_J,

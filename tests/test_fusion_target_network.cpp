@@ -97,6 +97,31 @@ Result run(const Inputs& input, double sentinel = 0.0) {
   return result;
 }
 
+Result run_substepped(const Inputs& input, int substeps, double sentinel = 0.0) {
+  Result result;
+  result.fast.assign(input.old_fast.size(), sentinel);
+  result.target.assign(input.target_number.size(), sentinel);
+  result.target_energy.assign(input.target_energy.size(), sentinel);
+  result.events.assign(input.edges.size(), sentinel);
+  result.out.reactions_m3 = sentinel;
+  result.out.removed_fast_energy_J_m3 = sentinel;
+  result.out.removed_target_energy_J_m3 = sentinel;
+  result.out.max_fast_number_relative_residual = sentinel;
+  result.out.max_target_number_relative_residual = sentinel;
+  result.out.max_target_energy_relative_residual = sentinel;
+  result.out.iterations = static_cast<int>(sentinel);
+  result.rc = fusion_c_target_network_trial_substepped(
+      substeps, static_cast<int>(input.old_fast.size()),
+      static_cast<int>(input.target_number.size()),
+      static_cast<int>(input.edges.size()), input.dt,
+      data_or_null(input.fast_energy), data_or_null(input.old_fast),
+      data_or_null(input.target_number), data_or_null(input.target_energy),
+      data_or_null(input.edges), data_or_null(result.fast),
+      data_or_null(result.target), data_or_null(result.target_energy),
+      data_or_null(result.events), &result.out);
+  return result;
+}
+
 void expect_success(TestRunner& tests, const Result& result,
                     const std::string& name) {
   tests.check(result.rc == 0, name + " returns success");
@@ -568,6 +593,56 @@ void test_zero_edge_boundary(TestRunner& tests) {
   }
 }
 
+void test_substepped_contract(TestRunner& tests) {
+  Inputs input;
+  input.dt = 0.8;
+  input.fast_energy = {2.0, 5.0};
+  input.old_fast = {1.5, 0.75};
+  input.target_number = {1.2, 0.8};
+  input.target_energy = {3.0, 2.0};
+  input.edges = {{0, 0, 0.7, 0.14}, {0, 1, 0.4, 0.08},
+                 {1, 0, 0.3, 0.06}};
+
+  const Result one = run(input);
+  const Result explicit_one = run_substepped(input, 1);
+  expect_success(tests, one, "substep default reference");
+  expect_success(tests, explicit_one, "substep one equivalence");
+  if (one.rc == 0 && explicit_one.rc == 0) {
+    tests.check(one.fast == explicit_one.fast,
+                "substeps=1 fast output equals default");
+    tests.check(one.target == explicit_one.target,
+                "substeps=1 target output equals default");
+    tests.check(one.target_energy == explicit_one.target_energy,
+                "substeps=1 target energy equals default");
+    tests.check(one.events == explicit_one.events,
+                "substeps=1 events equal default");
+  }
+
+  const Result repeated = run_substepped(input, 4);
+  expect_success(tests, repeated, "four repeated target-network substeps");
+  if (repeated.rc == 0) {
+    expect_diagnostics(tests, repeated.out, "four repeated target-network substeps");
+    double total_events = 0.0;
+    for (double value : repeated.events) total_events += value;
+    tests.close(total_events, input.old_fast[0] + input.old_fast[1] -
+                              repeated.fast[0] - repeated.fast[1],
+                "substep fast inventory/event closure", 2e-11, 2e-13);
+    tests.check(repeated.target[0] <= input.target_number[0] &&
+                    repeated.target[1] <= input.target_number[1],
+                "substep target inventories do not increase");
+    tests.check(repeated.target_energy[0] <= input.target_energy[0] &&
+                    repeated.target_energy[1] <= input.target_energy[1],
+                "substep target energies do not increase");
+  }
+
+  const Result bad_low = run_substepped(input, 0, 77.0);
+  tests.check(bad_low.rc != 0, "zero substeps rejected");
+  expect_all_zero(tests, bad_low, "zero substeps");
+  const Result bad_high = run_substepped(input, 65, 77.0);
+  tests.check(bad_high.rc != 0, "substeps above bound rejected");
+  expect_all_zero(tests, bad_high, "substeps above bound");
+}
+
 void test_invalid_arguments(TestRunner& tests) {
   const auto invalid_with_clear = [&](const std::string& name,
                                       double dt,
@@ -671,6 +746,7 @@ int main() {
   test_energy_overdraw_clears_outputs(tests);
   test_retry_is_deterministic_and_inputs_immutable(tests, exact.input);
   test_zero_edge_boundary(tests);
+  test_substepped_contract(tests);
   test_invalid_arguments(tests);
 
   if (tests.failures != 0) {
