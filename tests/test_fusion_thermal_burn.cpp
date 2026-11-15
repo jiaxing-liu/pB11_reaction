@@ -126,6 +126,17 @@ int call_burn(double dt, const Species& old_number, const Species& old_energy,
         &out);
 }
 
+int call_substepped(int substeps, double dt, const Species& old_number,
+                    const Species& old_energy, const Channels& reactivity,
+                    const Channels& mean_a, const Channels& mean_b,
+                    Species& trial_number, Species& trial_energy,
+                    fusion_thermal_burn_v1& out) {
+    return fusion_c_thermal_burn_trial_substepped(
+        substeps, dt, old_number.data(), old_energy.data(), reactivity.data(),
+        mean_a.data(), mean_b.data(), trial_number.data(), trial_energy.data(),
+        &out);
+}
+
 void assert_state_close(const Species& actual, const Species& expected,
                         double tolerance, const std::string& label) {
     for (int s = 0; s < FUSION_SPECIES_COUNT; ++s) {
@@ -566,6 +577,71 @@ void test_dd_time_refinement() {
             "DD fixed-coefficient convergence is first order");
 }
 
+void test_substepped_wrapper() {
+    Species old_number{};
+    Species old_energy{};
+    old_number[FUSION_DEUTERON] = 1.0e20;
+    old_energy[FUSION_DEUTERON] = 1.0e6;
+    Channels reactivity{};
+    Channels mean_a{};
+    Channels mean_b{};
+    reactivity[FUSION_DD_TP] = 0.4e-20;
+    reactivity[FUSION_DD_HE3N] = 0.6e-20;
+
+    Species sub_number, sub_energy;
+    fusion_thermal_burn_v1 sub_out;
+    clear_output(sub_out, -1.0);
+    require(call_substepped(2, 0.1, old_number, old_energy, reactivity,
+                            mean_a, mean_b, sub_number, sub_energy, sub_out) ==
+                PB11_STATUS_OK,
+            "two-substep wrapper returns OK");
+
+    Species repeated_number = old_number;
+    Species repeated_energy = old_energy;
+    fusion_thermal_burn_v1 repeated_total{};
+    for (int i = 0; i < 2; ++i) {
+        Species next_number, next_energy;
+        fusion_thermal_burn_v1 part{};
+        require(call_burn(0.05, repeated_number, repeated_energy, reactivity,
+                          mean_a, mean_b, next_number, next_energy, part) ==
+                    PB11_STATUS_OK,
+                "repeated half-step returns OK");
+        for (int c = 0; c < FUSION_CHANNEL_COUNT; ++c)
+            repeated_total.events_m3[c] += part.events_m3[c];
+        for (int s = 0; s < FUSION_SPECIES_COUNT; ++s) {
+            repeated_total.reactant_removed_m3[s] += part.reactant_removed_m3[s];
+            repeated_total.reactant_removed_energy_J_m3[s] +=
+                part.reactant_removed_energy_J_m3[s];
+            repeated_total.fast_product_birth_m3[s] += part.fast_product_birth_m3[s];
+        }
+        repeated_total.neutron_birth_m3 += part.neutron_birth_m3;
+        repeated_number = next_number;
+        repeated_energy = next_energy;
+    }
+    assert_state_close(sub_number, repeated_number, 2.0e-14,
+                       "substep state matches repeated calls");
+    assert_state_close(sub_energy, repeated_energy, 2.0e-14,
+                       "substep energy matches repeated calls");
+    for (int c = 0; c < FUSION_CHANNEL_COUNT; ++c)
+        require(close_relative(sub_out.events_m3[c], repeated_total.events_m3[c],
+                               2.0e-14),
+                "substep event sum matches repeated calls");
+
+    Species one_number, one_energy;
+    fusion_thermal_burn_v1 one_out;
+    clear_output(one_out, -1.0);
+    require(call_burn(0.1, old_number, old_energy, reactivity, mean_a, mean_b,
+                      one_number, one_energy, one_out) == PB11_STATUS_OK,
+            "one-step comparison returns OK");
+    const long double exact = 1.0e20L / (1.0L + 1.0e-20L * 1.0e20L * 0.1L);
+    const double one_error = std::abs(one_number[FUSION_DEUTERON] -
+                                      static_cast<double>(exact));
+    const double sub_error = std::abs(sub_number[FUSION_DEUTERON] -
+                                      static_cast<double>(exact));
+    require(sub_error < one_error,
+            "substepping reduces fixed-coefficient DD state error");
+}
+
 void test_dynamic_range() {
     Species old_number{};
     Species old_energy{};
@@ -871,6 +947,7 @@ int main() {
     test_dt_dhe3_shared_deuteron_competition();
     test_small_dt_network_limit();
     test_dd_time_refinement();
+    test_substepped_wrapper();
     test_dynamic_range();
     test_energy_conditioned_means();
     test_energy_insufficient_rejects_whole_step();

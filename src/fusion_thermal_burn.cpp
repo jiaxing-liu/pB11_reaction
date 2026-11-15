@@ -103,3 +103,39 @@ extern "C" int fusion_c_thermal_burn_trial(double dt,const double*oldN,
   *out=r;return PB11_STATUS_OK;
  }catch(...){return PB11_STATUS_EXCEPTION;}
 }
+
+extern "C" int fusion_c_thermal_burn_trial_substepped(int substeps,double dt,
+ const double*oldN,const double*oldU,const double*K,const double*Ea,const double*Eb,
+ double*newN,double*newU,fusion_thermal_burn_v1*out){
+ if(newN)std::fill(newN,newN+ns,0.);
+ if(newU)std::fill(newU,newU+ns,0.);
+ if(out)*out={};
+ if(!newN||!newU||!out)return PB11_STATUS_NULL_OUTPUT;
+ if(substeps<1||substeps>4096||!std::isfinite(dt)||dt<=0)return PB11_STATUS_INVALID_ARGUMENT;
+ if(substeps==1)return fusion_c_thermal_burn_trial(dt,oldN,oldU,K,Ea,Eb,newN,newU,out);
+ if(!oldN||!oldU||!K||!Ea||!Eb)return PB11_STATUS_INVALID_ARGUMENT;
+ try{
+  std::array<double,ns> currentN{},currentU{},nextN{},nextU{};
+  std::copy(oldN,oldN+ns,currentN.begin());std::copy(oldU,oldU+ns,currentU.begin());
+  fusion_thermal_burn_v1 total{};
+  const double h=dt/static_cast<double>(substeps);
+  for(int step=0;step<substeps;++step){
+   fusion_thermal_burn_v1 part{};
+   const int status=fusion_c_thermal_burn_trial(h,currentN.data(),currentU.data(),K,Ea,Eb,
+                                                nextN.data(),nextU.data(),&part);
+   if(status!=PB11_STATUS_OK){std::fill(newN,newN+ns,0.);std::fill(newU,newU+ns,0.);*out={};return status;}
+   for(int c=0;c<nc;++c)total.events_m3[c]+=part.events_m3[c];
+   for(int s=0;s<ns;++s){
+    total.reactant_removed_m3[s]+=part.reactant_removed_m3[s];
+    total.reactant_removed_energy_J_m3[s]+=part.reactant_removed_energy_J_m3[s];
+    total.fast_product_birth_m3[s]+=part.fast_product_birth_m3[s];
+    total.number_residual_m3[s]+=part.number_residual_m3[s];
+    total.energy_residual_J_m3[s]+=part.energy_residual_J_m3[s];
+   }
+   total.neutron_birth_m3+=part.neutron_birth_m3;
+   currentN=nextN;currentU=nextU;
+  }
+  std::copy(currentN.begin(),currentN.end(),newN);std::copy(currentU.begin(),currentU.end(),newU);*out=total;
+  return PB11_STATUS_OK;
+ }catch(...){std::fill(newN,newN+ns,0.);std::fill(newU,newU+ns,0.);*out={};return PB11_STATUS_EXCEPTION;}
+}

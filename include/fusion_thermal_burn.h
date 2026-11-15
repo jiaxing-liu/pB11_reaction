@@ -44,6 +44,21 @@ int fusion_c_thermal_burn_trial(double dt_s,
  const double mean_b_energy_J[FUSION_CHANNEL_COUNT],
  double trial_number_m3[FUSION_SPECIES_COUNT],
  double trial_energy_J_m3[FUSION_SPECIES_COUNT],fusion_thermal_burn_v1 *out);
+/* Optional repeated backward-Euler burn for source-convergence experiments.
+ * The default trial above is unchanged.  This wrapper applies the same frozen
+ * K/Ea/Eb coefficients over substeps, carries the thermal state between
+ * substeps, and sums the returned ledgers.  It does not substep Coulomb,
+ * transport, floor, handoff or fast-particle operators; callers must treat it
+ * as a thermal-burn-only experiment until a complete coupled owner adopts it.
+ * substeps must be positive and bounded. */
+int fusion_c_thermal_burn_trial_substepped(int substeps,double dt_s,
+ const double old_number_m3[FUSION_SPECIES_COUNT],
+ const double old_energy_J_m3[FUSION_SPECIES_COUNT],
+ const double reactivity_m3_s[FUSION_CHANNEL_COUNT],
+ const double mean_a_energy_J[FUSION_CHANNEL_COUNT],
+ const double mean_b_energy_J[FUSION_CHANNEL_COUNT],
+ double trial_number_m3[FUSION_SPECIES_COUNT],
+ double trial_energy_J_m3[FUSION_SPECIES_COUNT],fusion_thermal_burn_v1 *out);
 #ifdef __cplusplus
 }
 #endif
