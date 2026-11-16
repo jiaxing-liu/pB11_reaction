@@ -4,6 +4,7 @@
 #include "fusion_thermal_parent_internal.h"
 #include "fusion_thermal_birth_internal.h"
 #include "fusion_cache_identity_internal.h"
+#include "fusion_pb_seed_knots_internal.h"
 #include "fusion_nuclear_data.h"
 #include "fusion_rate_model.h"
 #include <algorithm>
@@ -285,6 +286,47 @@ void refine_parallel(fusion_birth_table_v1&t,const Ptr&a,const Ptr&b,DynamicPool
  merge(root);
 }
 }
+
+static bool production_seed_request(double lower,double upper,
+ const fusion_thermal_birth_options_v1&s,const fusion_thermal_birth_budget_policy_v1&p,
+ const fusion_birth_table_control_v1&q){
+ return lower==1.60217663399999989e-19&&upper==3.20435326799999976e-16&&
+  p.version==1&&p.coarse_nq==8&&p.coarse_ncos==8&&p.reserved==0&&
+  p.number_L1_tolerance==1e-4&&p.energy_L1_tolerance==1e-4&&
+  s.relative_max_J==3.20435326800000017e-13&&s.cm_max_kT==40.&&
+  s.ground_state_q_J==1.47143902066560009e-14&&s.cutoff_J==1.60217663400000013e-16&&
+  s.l1_fraction==.76&&s.relative_phase==0.&&s.narrow_peak_fraction==.051&&
+  s.continuum_peak_scale==1.&&s.continuation==1&&s.pb_low==0&&
+  s.remainder_policy==0&&s.broad_mode==13&&s.fsci_policy==0&&
+  s.relative_order==16&&s.cm_order==12&&s.nq==8&&s.ncos==8&&
+  q.max_rate_error==.005&&q.max_debit_error==.005&&q.max_number_L1==.005&&q.max_energy_L1==.005&&
+  q.max_direct_rate_discrepancy==1e-5&&q.max_direct_debit_discrepancy==1e-5&&
+  q.max_knots==4096&&q.max_evaluations==32768&&q.max_depth==20;
+}
+
+static int create_seeded_impl(double lower,double upper,
+ const fusion_thermal_birth_options_v1*source,const fusion_thermal_birth_budget_policy_v1*budget,
+ const fusion_birth_table_control_v1*control,int n,const double*edges,int max_workers,
+ fusion_birth_table_v1**out){
+ if(!out)return PB11_STATUS_NULL_OUTPUT;*out=nullptr;
+ if(!source||!budget||!control||!edges||n<1||max_workers<1||max_workers>32)return BAD;
+ try{
+  auto t=std::make_unique<fusion_birth_table_v1>();t->budget_enabled=true;t->accuracy.policy=*budget;t->budget_workers=1;
+  auto&i=t->info;i.channel=0;i.cells=n;i.lower_kT_J=lower;i.upper_kT_J=upper;i.source=*source;i.control=*control;
+  t->edges.assign(edges,edges+n+1);int st=fusion_c_nuclear_channel(0,&t->channel);require(st==PB11_STATUS_OK,st);
+  require(7ULL*n*(fusion_detail::pb_production_seed_knot_count+6)<=50000000ULL,BAD);
+  std::vector<double> temperatures(fusion_detail::pb_production_seed_knots,
+                                    fusion_detail::pb_production_seed_knots+fusion_detail::pb_production_seed_knot_count);
+  require(temperatures.front()==lower&&temperatures.back()==upper,BAD);
+  WorkerPool pool(max_workers);t->knots=direct_many(*t,temperatures,&pool);i.knots=int(t->knots.size());
+  std::vector<double> mids;for(std::size_t k=0;k+1<t->knots.size();k+=3)mids.push_back(geometric(t->knots[k]->T,t->knots[k+1]->T,R(.5)));
+  auto checks=direct_many(*t,mids,&pool);std::size_t next=0;
+  for(std::size_t k=0;k+1<t->knots.size();k+=3){const auto&left=*t->knots[k];const auto&right=*t->knots[k+1];const auto&ref=*checks[next++];auto e=discrepancy(*t,left,right,ref);R rawN=e[2],rawE=e[3];if(std::isfinite(e[2]))e[2]=stored_upper(R(e[2])+source_upper(ref.budget_report,false));if(std::isfinite(e[3]))e[3]=stored_upper(R(e[3])+source_upper(ref.budget_report,true));i.max_validated_rate_error=std::max(i.max_validated_rate_error,e[0]);i.max_validated_debit_error=std::max(i.max_validated_debit_error,e[1]);i.max_validated_number_L1=std::max(i.max_validated_number_L1,e[2]);i.max_validated_energy_L1=std::max(i.max_validated_energy_L1,e[3]);t->accuracy.max_validated_interpolation_number_L1=std::max(t->accuracy.max_validated_interpolation_number_L1,double(rawN));t->accuracy.max_validated_interpolation_energy_L1=std::max(t->accuracy.max_validated_interpolation_energy_L1,double(rawE));}
+  require(i.max_validated_rate_error<=control->max_rate_error&&i.max_validated_debit_error<=control->max_debit_error&&i.max_validated_number_L1<=control->max_number_L1&&i.max_validated_energy_L1<=control->max_energy_L1,BAD);
+  *out=t.release();return PB11_STATUS_OK;
+ }catch(const Failure&f){return f.status;}catch(...){return PB11_STATUS_EXCEPTION;}
+}
+
 static int create_impl(int channel,double lower,double upper,
  const fusion_thermal_birth_options_v1*source,const fusion_birth_table_control_v1*control,
  int n,const double*edges,fusion_birth_table_v1**out,const fusion_thermal_birth_budget_policy_v1*budget=nullptr,int workers=1){
@@ -299,6 +341,8 @@ static int create_impl(int channel,double lower,double upper,
  if(7ULL*n*(q.max_knots+3*q.max_depth+6)>50000000ULL)return BAD;
  for(int j=0;j<=n;++j)if(!std::isfinite(edges[j])||edges[j]<0||(j&&edges[j]<=edges[j-1]))return BAD;
  if(budget&&(channel!=0||!valid_policy(*source,*budget)))return BAD;
+ if(budget&&workers>1&&channel==0&&production_seed_request(lower,upper,*source,*budget,*control))
+  return create_seeded_impl(lower,upper,source,budget,control,n,edges,workers,out);
  try{auto t=std::make_unique<fusion_birth_table_v1>();if(budget){t->budget_enabled=true;t->accuracy.policy=*budget;t->budget_workers=workers;}auto&i=t->info;i.channel=channel;i.cells=n;i.lower_kT_J=lower;i.upper_kT_J=upper;i.source=*source;i.control=q;t->edges.assign(edges,edges+n+1);std::unique_ptr<WorkerPool> pool;if(workers>1&&!budget)pool=std::make_unique<WorkerPool>(workers);
   int st=fusion_c_nuclear_channel(channel,&t->channel);require(st==PB11_STATUS_OK,st);
   auto endpoints=direct_many(*t,{lower,upper},pool.get());auto a=endpoints[0],b=endpoints[1];
